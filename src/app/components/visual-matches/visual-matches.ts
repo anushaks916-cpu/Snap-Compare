@@ -1,5 +1,6 @@
 import { Component, computed, effect, input, output, signal, untracked } from '@angular/core';
 import { productDestination } from '../../models/retailer-url';
+import { photoCanvas } from '../../services/photo';
 import type { Product } from '../../models/product';
 
 import type { VisualCandidate as Candidate } from '../../models/visual-candidate';
@@ -40,18 +41,7 @@ export class VisualMatches {
   private async compressedPhoto(source: string) {
     if (!/^data:image\/(jpeg|png|webp);base64,/.test(source))
       throw new Error('Upload the original photo again to use visual search.');
-    const image = new Image();
-    image.src = source;
-    await image.decode();
-    const scale = Math.min(1, 1200 / Math.max(image.width, image.height));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(image.width * scale));
-    canvas.height = Math.max(1, Math.round(image.height * scale));
-    const context = canvas.getContext('2d');
-    if (!context) throw new Error('Your browser could not prepare the photo.');
-    context.fillStyle = '#fff';
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const canvas = await photoCanvas(source, 1200);
     for (const quality of [0.85, 0.65, 0.45, 0.25]) {
       const data = canvas.toDataURL('image/jpeg', quality).split(',')[1];
       if (data.length * 3 / 4 <= 490_000) return { mimeType: 'image/jpeg', data };

@@ -94,9 +94,22 @@
             <div class="summary-card">
               <span class="stat-icon amber"><app-icon name="trophy" /></span>
               <div>
-                <span>Best listed price</span>
+                <span>{{ bestPrice().level === 'listed' ? 'Lowest listed price' : 'Best price' }}</span>
                 <strong class="price">{{ best() === null ? '—' : (best() | currency: 'INR' : 'symbol' : '1.0-0') }}</strong>
-                <small>Lowest price shown. Check size, variant and final retailer price.</small>
+                <small>
+                  @if (best() === null) {
+                    No prices found yet.
+                  } @else if (bestPrice().level === 'confirmed') {
+                    Lowest price among listings that match this product. Check the final retailer price.
+                  } @else if (bestPrice().level === 'model') {
+                    Same model, but the seller has not confirmed every detail. Check the condition and variant before buying.
+                  } @else {
+                    Not confirmed as the same product. Check the listing before buying.
+                  }
+                  @if (bestPrice().skipped) {
+                    Unusually cheap listings are left out.
+                  }
+                </small>
               </div>
             </div>
           </div>
@@ -147,7 +160,7 @@
                       <div>
                         <h4>{{ offer.retailer }}</h4>
                         @if (isBest(offer)) {
-                          <span class="best-badge">BEST PRICE</span>
+                          <span class="best-badge">{{ bestPrice().level === 'listed' ? 'LOWEST PRICE' : 'BEST PRICE' }}</span>
                         }
                       </div>
                       @if (offer.title) {
@@ -269,7 +282,7 @@
       </details>
       @if (!product.photoDetailsPending || imageReference()) {
       @if (!product.photoDetailsPending && !product.demo && canFindSimilar()) {
-        <section class="similar-products" aria-label="Similar products">
+        <section #similarSection class="similar-products" aria-label="Similar products">
           <div class="similar-products-heading">
             <div>
               <h3>Similar products</h3>
@@ -349,7 +362,7 @@
               </article>
             }
           </div>
-          @if (!similarLoading() && !similarError() && !similarOffers().length) {
+          @if (similarRequested() && !similarLoading() && !similarError() && !similarOffers().length) {
             <p class="carousel-status">No similar listings are available right now.</p>
           }
           <p class="carousel-status">

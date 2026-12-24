@@ -1,4 +1,4 @@
-import { Collection, MongoClient } from 'mongodb';
+import { Collection, Db, MongoClient } from 'mongodb';
 import { ApiError } from './errors.js';
 
 export type Provider = 'gemini' | 'serpapi';
@@ -58,6 +58,17 @@ export class MongoUsage implements UsageStore {
       });
     }
     return this.connecting;
+  }
+  /** Shares this connection with the search cache. Fails at once while the database is down. */
+  async db(): Promise<Db> {
+    if (!this.uri || Date.now() < this.retryAt) throw new Error('Database unavailable');
+    try {
+      await this.collection();
+      return this.client!.db(this.database);
+    } catch (error) {
+      this.retryAt = Date.now() + 60_000;
+      throw error;
+    }
   }
   async reserve(provider: Provider, limit: number) {
     if (limit <= 0) return false;

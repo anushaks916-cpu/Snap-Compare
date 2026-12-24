@@ -130,6 +130,7 @@ describe('Product price loading', () => {
     TestBed.tick();
     expect(view.offers().map((row) => [row.retailer, row.price])).toEqual([['Amazon.in', 1399], ['playR', 1499]]);
     expect(view.best()).toBe(1399);
+    expect(view.bestPrice().level).toBe('listed');
     expect(view.unpricedListings()).toEqual([unpriced]);
     expect(view.retailerSites()).toBe(3);
     expect(view.isBest(view.offers()[0])).toBe(true);
@@ -150,6 +151,7 @@ describe('Product price loading', () => {
     expect(view.offers()[0].origin).toBe('image');
     expect(view.pricesError()).toBe('Text search unavailable');
     expect(view.best()).toBe(1299);
+    expect(view.bestPrice().level).toBe('listed');
     expect(view.savings()).toBeNull();
     expect(view.offerGroups()[0].label).toContain('retailer price candidates');
   });
@@ -255,7 +257,7 @@ describe('Product price loading', () => {
       open.mockRestore();
     }
   });
-  it('marks the lowest listed price without treating possible matches as verified products', async () => {
+  it('highlights a possible match only as the lowest listed price', async () => {
     const { selected, search, view } = setup();
     search.mockResolvedValue({
       ...result,
@@ -266,11 +268,13 @@ describe('Product price loading', () => {
     await settle();
     expect(view.offers()).toHaveLength(1);
     expect(view.best()).toBe(12345);
+    expect(view.bestPrice().level).toBe('listed');
+    expect(view.isBest(view.offers()[0])).toBe(true);
     expect(view.comparableOffers()).toEqual([]);
     expect(view.savings()).toBeNull();
   });
 
-  it('loads alternatives automatically without replacing exact offers and cancels them on product changes', async () => {
+  it('loads alternatives only once the shopper reaches them, and cancels them on product changes', async () => {
     const { selected, search, similar, view } = setup();
     search.mockResolvedValue(result);
     similar.mockResolvedValue({ ...result, offers: result.offers });
@@ -282,6 +286,10 @@ describe('Product price loading', () => {
     });
     TestBed.tick();
     await settle();
+    expect(similar).not.toHaveBeenCalled();
+    view.showSimilar();
+    TestBed.tick();
+    await settle();
     expect(similar).toHaveBeenCalledTimes(1);
     expect(view.similarOffers()).toHaveLength(1);
     expect(view.similarOffers()[0].match).toBe('alternative');
@@ -291,6 +299,9 @@ describe('Product price loading', () => {
     TestBed.tick();
     await settle();
     expect(similar.mock.calls[0][1].aborted).toBe(true);
+    expect(similar).toHaveBeenCalledTimes(1);
+    view.showSimilar();
+    TestBed.tick();
     expect(similar).toHaveBeenCalledTimes(2);
   });
 
@@ -312,23 +323,39 @@ describe('Product price loading', () => {
     expect(selected()?.history).toEqual([]);
   });
 
-  it('marks the lowest listed amount while preserving unverified listing labels', async () => {
+  it('ignores cheaper unconfirmed listings in the best price and savings', async () => {
     const { selected, search, view } = setup();
     const model = { ...result.offers[0], match: 'model' as const, comparable: true };
+    const dearer = { ...model, price: 13345 };
     const possible = { ...model, match: 'possible' as const, comparable: false };
     const unknown = { ...model, comparable: false, price: 100 };
-    search.mockResolvedValue({ ...result, offers: [model, possible, unknown] });
+    search.mockResolvedValue({ ...result, offers: [model, dearer, possible, unknown] });
     selected.set({ ...SAMPLE_PRODUCTS[0], demo: false });
     TestBed.tick();
     await settle();
-    expect(view.best()).toBe(unknown.price);
-    expect(view.isBest(unknown)).toBe(true);
-    expect(view.savings()).toBeNull();
+    expect(view.best()).toBe(model.price);
+    expect(view.bestPrice().level).toBe('confirmed');
+    expect(view.isBest(model)).toBe(true);
+    expect(view.isBest(unknown)).toBe(false);
+    expect(view.savings()).toBe(1000);
     expect(view.isBest(possible)).toBe(false);
     expect(view.offerGroups().map((group) => group.label)).toEqual([
       'Model-matched titles',
       'Unverified listings',
     ]);
+  });
+
+  it('highlights the cheapest same-model listing when none is confirmed, ignoring suspiciously cheap ones', async () => {
+    const { selected, search, view } = setup();
+    const row = (price: number, match: 'model' | 'possible' = 'model') => ({ ...result.offers[0], price, match, comparable: false });
+    search.mockResolvedValue({ ...result, offers: [row(2191), row(2432), row(16499), row(17500), row(19592), row(22990), row(9000, 'possible')] });
+    selected.set({ ...SAMPLE_PRODUCTS[0], demo: false });
+    TestBed.tick();
+    await settle();
+    expect(view.best()).toBe(16499);
+    expect(view.bestPrice()).toMatchObject({ level: 'model', skipped: 2 });
+    expect(view.offers().filter((offer) => view.isBest(offer)).map((offer) => offer.price)).toEqual([16499]);
+    expect(view.savings()).toBeNull();
   });
 
   it('aborts a closed product and ignores its late response', async () => {
@@ -354,6 +381,7 @@ describe('Product price loading', () => {
     search.mockRejectedValue(new Error('Exact search unavailable'));
     similar.mockResolvedValue(result);
     selected.set({ ...SAMPLE_PRODUCTS[0], demo: false });
+    view.showSimilar();
     TestBed.tick();
     await settle();
     expect(view.pricesError()).toBe('Exact search unavailable');

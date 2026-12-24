@@ -11,7 +11,7 @@
     "render:build": "npm ci --include=dev && npm run build && npm run api:build",
     "api:build": "tsc -p server/tsconfig.json",
     "api:start": "node --env-file-if-exists=.env dist/api/server/src/index.js",
-    "api:test": "node --env-file-if-exists=.env --import tsx --test server/test/api.test.ts server/test/mongo.test.ts server/test/recognition.test.ts server/test/shopping.test.ts server/test/history.test.ts server/test/listing-match.test.ts server/test/retailer-links.test.ts server/test/hosting.test.ts"
+    "api:test": "node --env-file-if-exists=.env --import tsx --test server/test/api.test.ts server/test/mongo.test.ts server/test/recognition.test.ts server/test/shopping.test.ts server/test/history.test.ts server/test/listing-match.test.ts server/test/retailer-links.test.ts server/test/hosting.test.ts server/test/search-cache.test.ts"
   },
   "private": true,
   "packageManager": "npm@10.9.0",

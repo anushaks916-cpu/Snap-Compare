@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ShoppingApi } from '../../services/shopping-api';
 import { ShoppingResult, PriceObservation } from '../../models/shopping';
@@ -144,6 +144,13 @@ export class ProductInsights {
   readonly similarLoading = signal(false);
   readonly similarError = signal('');
   private readonly similarRefresh = signal(0);
+  private readonly similarSection = viewChild<ElementRef<HTMLElement>>('similarSection');
+  private readonly similarFor = signal<string | null>(null);
+  /** Similar products cost a separate paid search, so wait until the shopper reaches them. */
+  readonly similarRequested = computed(() => !!this.store.selected() && this.similarFor() === this.store.selected()?.id);
+  showSimilar() {
+    this.similarFor.set(this.store.selected()?.id || null);
+  }
   readonly similarOffers = computed(() => this.similarProducts()?.offers || []);
   readonly canFindSimilar = computed(
     () => !!this.store.selected() && this.store.selected()?.category !== 'Other',
@@ -183,9 +190,22 @@ export class ProductInsights {
       }));
     return [...shopping, ...images].sort((a, b) => a.price - b.price);
   });
+  /** The most trustworthy listings available: confirmed, then same model, then anything similar in name. */
+  readonly bestPrice = computed(() => {
+    const confirmed = this.comparableOffers();
+    if (confirmed.length) return { level: 'confirmed' as const, offers: confirmed, skipped: 0 };
+    const listed = this.offers().filter((offer) => offer.match !== 'alternative' && Number.isFinite(offer.price) && offer.price > 0);
+    const sameModel = listed.filter((offer) => offer.match === 'model' && !offer.officialBrand);
+    const candidates = sameModel.length ? sameModel : listed;
+    // Far below the usual price is more likely an accessory, a fake or a mistake than a bargain.
+    const prices = candidates.map((offer) => offer.price).sort((a, b) => a - b);
+    const usual = prices[Math.floor(prices.length / 2)];
+    const offers = prices.length < 3 ? candidates : candidates.filter((offer) => offer.price >= usual / 2);
+    return { level: sameModel.length ? ('model' as const) : ('listed' as const), offers, skipped: candidates.length - offers.length };
+  });
   readonly best = computed(() => {
-    const offers = this.offers().filter((offer) => Number.isFinite(offer.price) && offer.price > 0 && offer.match !== 'alternative');
-    return offers.length ? Math.min(...offers.map((o) => o.price)) : null;
+    const offers = this.bestPrice().offers;
+    return offers.length ? Math.min(...offers.map((offer) => offer.price)) : null;
   });
   readonly lowest = computed(() => {
     if (!this.store.selected()?.demo)
@@ -236,7 +256,7 @@ export class ProductInsights {
     ].filter((group) => group.offers.length);
   });
   isBest(offer: Offer) {
-    return offer.match !== 'alternative' && offer.price === this.best();
+    return offer.price === this.best() && this.bestPrice().offers.includes(offer);
   }
   constructor() {
     effect((cleanup) => {
@@ -356,12 +376,27 @@ export class ProductInsights {
         .finally(() => { if (!controller.signal.aborted) this.historyLoading.set(false); });
     });
     effect((cleanup) => {
+      const section = this.similarSection()?.nativeElement;
+      // While prices load the page is short, so this section would be in view too early.
+      if (!section || this.pricesLoading() || this.similarRequested()) return;
+      if (typeof IntersectionObserver === 'undefined') {
+        this.showSimilar();
+        return;
+      }
+      const observer = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) this.showSimilar();
+      });
+      observer.observe(section);
+      cleanup(() => observer.disconnect());
+    });
+    effect((cleanup) => {
       const product = this.store.selected();
+      const requested = this.similarRequested();
       this.similarRefresh();
       this.similarProducts.set(null);
       this.similarError.set('');
       this.similarLoading.set(!!product && !product.demo && !product.photoDetailsPending && product.category !== 'Other');
-      if (!product || product.demo || product.photoDetailsPending || product.category === 'Other') return;
+      if (!product || product.demo || product.photoDetailsPending || product.category === 'Other' || !requested) return;
       const controller = new AbortController();
       cleanup(() => controller.abort());
       const request = this.shopping.similar?.(product, controller.signal);

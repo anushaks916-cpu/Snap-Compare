@@ -1,10 +1,13 @@
 import { Injectable } from '@angular/core';
 import { Recognition } from '../models/recognition';
+import { recognitionPhoto } from './photo';
 
 @Injectable({ providedIn: 'root' })
 export class RecognitionApi {
   async identify(image: string, signal: AbortSignal): Promise<Recognition> {
-    const match = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(image);
+    const match = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(
+      await recognitionPhoto(image),
+    );
     if (!match) throw new Error('We could not read this image. Please choose another.');
     let response: Response;
     try {

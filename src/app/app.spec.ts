@@ -99,7 +99,8 @@ describe('SnapCompare shopping flows', () => {
       expect(dialog.querySelector('.offer-row').textContent).toContain('1,299');
       expect(dialog.querySelector('app-observed-history svg circle')).not.toBeNull();
       expect(dialog.querySelector('.summary-grid')).not.toBeNull();
-      expect(dialog.textContent).toContain('BEST PRICE');
+      expect(dialog.textContent).toContain('LOWEST PRICE');
+      expect(dialog.textContent).not.toContain('BEST PRICE');
       expect(priceSearch).toHaveBeenCalledWith(expect.objectContaining({ name: 'Navy contrast hoodie', model: '', brand: '' }), expect.any(AbortSignal), false);
       expect(fixture.nativeElement.querySelector('dialog[open]')).toBe(dialog);
       expect(dialog.querySelector('app-visual-matches')).toBe(photoResults);

@@ -10,6 +10,13 @@ import {
   ResolveRetailer,
 } from './retailer-links.js';
 import { ApiError } from './errors.js';
+import {
+  MemorySearchCache,
+  ProviderSearch,
+  SearchCache,
+  SearchQueue,
+  SharedRequests,
+} from './search-cache.js';
 import { CATEGORIES } from '../../src/app/models/product.js';
 import type { ShoppingQuery, ShoppingResult } from '../../src/app/models/shopping.js';
 import type { Offer } from '../../src/app/models/product.js';
@@ -222,13 +229,95 @@ export function possibleProduct(query: ShoppingQuery, title: string): boolean {
   return memory.length > 0;
 }
 
+/** The listing fields used below, so saved searches stay small. */
+function listingFields(raw: unknown): unknown {
+  if (!raw || typeof raw !== 'object') return null;
+  const item = raw as Record<string, unknown>;
+  return Object.fromEntries(
+    [
+      'title',
+      'source',
+      'price',
+      'extracted_price',
+      'condition',
+      'availability',
+      'delivery',
+      'link',
+      'product_link',
+      'immersive_product_page_token',
+      'thumbnail',
+      'serpapi_thumbnail',
+    ]
+      .filter((field) => item[field] !== undefined)
+      .map((field) => [field, item[field]]),
+  );
+}
+
 export function serpShopping(
   key: string,
   request: typeof fetch = fetch,
+  searches: SearchCache = new MemorySearchCache(),
 ): SearchOffers & { resolve: ResolveRetailer } {
   const links = new RetailerLinks(key, request);
   const cache = new Map<string, { expires: number; value: ShoppingResult }>();
-  let active = 0;
+  const queue = new SearchQueue();
+  const shared = new SharedRequests<ProviderSearch>();
+  const fetchListings = async (search: string, signal: AbortSignal): Promise<ProviderSearch> => {
+    const url = new URL('https://serpapi.com/search.json');
+    url.search = new URLSearchParams({
+      engine: 'google_shopping',
+      q: search,
+      gl: 'in',
+      hl: 'en',
+      google_domain: 'google.co.in',
+      api_key: key,
+    }).toString();
+    const response = await request(url, { signal, redirect: 'error' });
+    if (response.status === 401 || response.status === 403)
+      throw new ApiError(
+        503,
+        'SHOPPING_KEY_REJECTED',
+        'SerpApi rejected the server API key. Check the SerpApi dashboard.',
+      );
+    if (response.status === 429)
+      throw new ApiError(
+        503,
+        'SHOPPING_QUOTA',
+        'The price-search limit has been reached. Please try again later.',
+      );
+    if (!response.ok)
+      throw new ApiError(
+        502,
+        'SHOPPING_UNAVAILABLE',
+        'Price search is temporarily unavailable. Please try again.',
+      );
+    const body = (await response.json()) as {
+      error?: unknown;
+      shopping_results?: unknown[];
+      search_metadata?: { status?: string };
+    };
+    if (body.error || body.search_metadata?.status === 'Error')
+      throw new ApiError(
+        502,
+        'SHOPPING_UNAVAILABLE',
+        'SerpApi could not complete this search. Please try again later.',
+      );
+    if (body.shopping_results !== undefined && !Array.isArray(body.shopping_results))
+      throw new Error('Invalid results');
+    return {
+      results: (body.shopping_results || []).slice(0, 100).map(listingFields),
+      checkedAt: new Date().toISOString(),
+    };
+  };
+  const findListings = (search: string, signal: AbortSignal) =>
+    shared.run(search.toLowerCase(), signal, async (sharedSignal) => {
+      const saved = await searches.get(search);
+      if (saved) return saved;
+      const found = await queue.run(() => fetchListings(search, sharedSignal), sharedSignal);
+      // Saving must not delay the shopper, and an empty result is worth asking for again.
+      if (found.results.length) void searches.set(search, found);
+      return found;
+    });
   const searchOffers: SearchOffers = async (query, signal) => {
     // Recover explicit appliance SKU codes from full selected titles before shortening search terms.
     const title = query.selectedTitle || query.name;
@@ -306,55 +395,11 @@ export function serpShopping(
     const cacheKey = JSON.stringify(query);
     const cached = cache.get(cacheKey);
     if (cached && cached.expires > Date.now()) return cached.value;
-    if (active >= 2)
-      throw new ApiError(503, 'SHOPPING_BUSY', 'Price search is busy. Please try again shortly.');
-    active++;
     try {
-      const url = new URL('https://serpapi.com/search.json');
-      url.search = new URLSearchParams({
-        engine: 'google_shopping',
-        q: search,
-        gl: 'in',
-        hl: 'en',
-        google_domain: 'google.co.in',
-        api_key: key,
-      }).toString();
-      const response = await request(url, { signal, redirect: 'error' });
-      if (response.status === 401 || response.status === 403)
-        throw new ApiError(
-          503,
-          'SHOPPING_KEY_REJECTED',
-          'SerpApi rejected the server API key. Check the SerpApi dashboard.',
-        );
-      if (response.status === 429)
-        throw new ApiError(
-          503,
-          'SHOPPING_QUOTA',
-          'The price-search limit has been reached. Please try again later.',
-        );
-      if (!response.ok)
-        throw new ApiError(
-          502,
-          'SHOPPING_UNAVAILABLE',
-          'Price search is temporarily unavailable. Please try again.',
-        );
-      const body = (await response.json()) as {
-        error?: unknown;
-        shopping_results?: unknown[];
-        search_metadata?: { status?: string };
-      };
-      if (body.error || body.search_metadata?.status === 'Error')
-        throw new ApiError(
-          502,
-          'SHOPPING_UNAVAILABLE',
-          'SerpApi could not complete this search. Please try again later.',
-        );
-      if (body.shopping_results !== undefined && !Array.isArray(body.shopping_results))
-        throw new Error('Invalid results');
+      const { results, checkedAt } = await findListings(search, signal);
       const offers: Offer[] = [];
-      const checkedAt = new Date().toISOString();
       const seen = new Set<string>();
-      for (const raw of (body.shopping_results || []).slice(0, 100)) {
+      for (const raw of results) {
         if (!raw || typeof raw !== 'object') continue;
         const item = raw as Record<string, unknown>;
         if (
@@ -481,8 +526,6 @@ export function serpShopping(
         'SHOPPING_UNAVAILABLE',
         'Price search could not connect. Please try again.',
       );
-    } finally {
-      active--;
     }
   };
   return Object.assign(searchOffers, { resolve: links.resolve.bind(links) });

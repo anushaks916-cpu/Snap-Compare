@@ -9,6 +9,7 @@ import { MongoPriceHistory } from './price-history.js';
 import { serpVisualSearch } from './visual-search.js';
 import { serpImportedHistory } from './imported-history.js';
 import { budgetedFetch, MongoUsage } from './daily-budget.js';
+import { MemorySearchCache, MongoSearchCache } from './search-cache.js';
 import { website } from './website.js';
 import { resolve } from 'node:path';
 
@@ -19,7 +20,11 @@ const priceHistory = new MongoPriceHistory(config.mongoUri, config.database);
 const usage = new MongoUsage(config.mongoUri, config.database);
 const geminiFetch = budgetedFetch('gemini', config.geminiDailyLimit, usage);
 const serpFetch = budgetedFetch('serpapi', config.serpDailyLimit, usage);
-const shopping = serpShopping(config.serpKey, serpFetch);
+const shopping = serpShopping(
+  config.serpKey,
+  serpFetch,
+  config.mongoUri ? new MongoSearchCache(() => usage.db()) : new MemorySearchCache(),
+);
 const app = createApp({
   repository,
   accountHistory,
