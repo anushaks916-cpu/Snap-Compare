@@ -128,11 +128,13 @@ The live MongoDB test is **skipped** unless `MONGODB_TEST_URI` is configured in 
 
 ## Production deployment notes
 
-Build with `npm run api:build`, then run `npm run api:start`. Set `NODE_ENV=production`, the required host/port for your platform (usually `HOST=0.0.0.0`), HTTPS-only `CORS_ORIGINS`, `MONGODB_URI` and `FIREBASE_PROJECT_ID` in the server's environment. Serve the Angular build separately with a same-origin `/api` reverse proxy to this service. The Node server does not publish/serve Angular automatically.
+With `NODE_ENV=production`, the API also serves the compiled Angular site from `dist/ProductCompare/browser`, so one service hosts everything. `render.yaml` configures this for Render: create a Blueprint from the repository and enter `MONGODB_URI`, `GEMINI_API_KEY` and `SERPAPI_API_KEY` when prompted. Render's own address is allowed automatically; add a custom domain with `CORS_ORIGINS=https://your-domain`. Afterwards, add the Render hostname to Firebase's authorized domains and Render's outbound IP ranges to the Atlas access list.
 
-CORS origins are explicit; CORS itself is not authorization. Authentication responses are `no-store`. Helmet, 128KB JSON limits and a process-local IP rate limit are enabled. The server does not blindly trust proxy headers. If hosting behind a proxy, configure trust for the known proxy topology in `createApp`; for multiple API replicas, use a shared rate-limit store. Database connection pooling and server timeouts are bounded. Error responses/logs do not include URIs, tokens or raw database errors.
+`GEMINI_DAILY_LIMIT` and `SERPAPI_DAILY_LIMIT` cap provider calls for the whole site per UTC day. Counts are stored in the `provider_usage` collection; if MongoDB is unreachable, each process enforces the cap in memory. One visitor action can use more than one SerpApi search.
 
-There is no deployment or billing activation in this change. Existing dependency audit findings still need review before public production release.
+CORS origins are explicit; CORS itself is not authorization. Authentication responses are `no-store`. Helmet, 128KB JSON limits and a process-local IP rate limit are enabled. The server does not blindly trust proxy headers. Behind a proxy, set `CLIENT_IP_HEADER` to a header that the proxy always overwrites (`cf-connecting-ip` on Render) so rate limits apply per visitor; for multiple API replicas, use a shared rate-limit store. Database connection pooling and server timeouts are bounded. Error responses/logs do not include URIs, tokens or raw database errors.
+
+Existing dependency audit findings still need review before public production release.
 
 Laptop titles: searches omit marketing phrases and deduplicate terms. Listings with matching processor evidence but no exact SKU are returned with `match: "possible"`, shown with a verification warning and excluded from best-price and savings calculations. Explicit conflicting memory/storage capacities are rejected. `match: "model"` means the title passed model/detail matching, not independent seller verification.
 

@@ -76,7 +76,8 @@ export function serpImportedHistory(key: string, request: typeof fetch = fetch):
       if (cache.size >= 200) cache.delete(cache.keys().next().value!);
       cache.set(cacheKey, { until: Date.now() + 60 * 60_000, result });
       return result;
-    } catch {
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
       throw new ApiError(502, 'HISTORY_IMPORT_UNAVAILABLE', 'Google history could not be loaded. Your recorded listing history is still available.');
     } finally { active = false; }
   };

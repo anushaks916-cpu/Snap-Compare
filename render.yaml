@@ -1,0 +1,35 @@
+# Render Blueprint: one web service that runs the API and serves the Angular website.
+services:
+  - type: web
+    name: snapcompare
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: npm run render:build
+    startCommand: npm run api:start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip
+      - key: FIREBASE_PROJECT_ID
+        value: snapcompare-anusha-261112
+      - key: MONGODB_DATABASE
+        value: snapcompare
+      - key: GEMINI_DAILY_LIMIT
+        value: "100"
+      - key: SERPAPI_DAILY_LIMIT
+        value: "50"
+      # Render asks for these in its dashboard. Never write the values here.
+      - key: MONGODB_URI
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SERPAPI_API_KEY
+        sync: false

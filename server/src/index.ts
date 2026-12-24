@@ -8,23 +8,34 @@ import { serpShopping } from './shopping.js';
 import { MongoPriceHistory } from './price-history.js';
 import { serpVisualSearch } from './visual-search.js';
 import { serpImportedHistory } from './imported-history.js';
+import { budgetedFetch, MongoUsage } from './daily-budget.js';
+import { website } from './website.js';
+import { resolve } from 'node:path';
 
 const config = readConfig();
 const repository = new MongoSavedProducts(config.mongoUri, config.database);
 const accountHistory = new MongoAccountHistory(config.mongoUri, config.database);
 const priceHistory = new MongoPriceHistory(config.mongoUri, config.database);
-const shopping = serpShopping(config.serpKey);
+const usage = new MongoUsage(config.mongoUri, config.database);
+const geminiFetch = budgetedFetch('gemini', config.geminiDailyLimit, usage);
+const serpFetch = budgetedFetch('serpapi', config.serpDailyLimit, usage);
+const shopping = serpShopping(config.serpKey, serpFetch);
 const app = createApp({
   repository,
   accountHistory,
   verifyToken: firebaseTokenVerifier(config),
   origins: config.origins,
-  recognize: geminiRecognizer(config.geminiKey, config.geminiModel),
+  recognize: geminiRecognizer(config.geminiKey, config.geminiModel, geminiFetch),
   searchOffers: shopping,
   resolveRetailer: shopping.resolve,
   priceHistory,
-  visualSearch: serpVisualSearch(config.serpKey),
-  importHistory: serpImportedHistory(config.serpKey),
+  visualSearch: serpVisualSearch(config.serpKey, serpFetch),
+  importHistory: serpImportedHistory(config.serpKey, serpFetch),
+  clientIpHeader: config.clientIpHeader,
+  // In development, `npm start` serves the website instead.
+  website: config.production
+    ? website(resolve('dist/ProductCompare/browser'), config.projectId)
+    : undefined,
 });
 const server = app.listen(config.port, config.host, () => {
   console.log(`SnapCompare API listening on http://${config.host}:${config.port}`);
@@ -37,7 +48,7 @@ const shutdown = () => {
   const timeout = setTimeout(() => process.exit(1), 10_000);
   timeout.unref();
   server.close(() => {
-    void Promise.allSettled([repository.close(), priceHistory.close(), accountHistory.close()]).finally(() => {
+    void Promise.allSettled([repository.close(), priceHistory.close(), accountHistory.close(), usage.close()]).finally(() => {
       clearTimeout(timeout);
       process.exit(0);
     });

@@ -20,7 +20,15 @@ const schema = z.object({
     .string()
     .regex(/^[a-zA-Z0-9_-]{1,63}$/)
     .default('snapcompare'),
-  CORS_ORIGINS: z.string().default('http://localhost:4200,http://localhost:4201'),
+  CORS_ORIGINS: z.string().default(''),
+  // Render sets this to the service's own https://….onrender.com address.
+  RENDER_EXTERNAL_URL: z.string().default(''),
+  CLIENT_IP_HEADER: z
+    .string()
+    .regex(/^[a-z0-9-]*$/i)
+    .default(''),
+  GEMINI_DAILY_LIMIT: z.coerce.number().int().min(0).default(100),
+  SERPAPI_DAILY_LIMIT: z.coerce.number().int().min(0).default(50),
 });
 export function readConfig(env: NodeJS.ProcessEnv = process.env) {
   const result = schema.safeParse(env);
@@ -31,9 +39,12 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env) {
   const config = result.data;
   if (config.MONGODB_URI && !/^mongodb(?:\+srv)?:\/\//.test(config.MONGODB_URI))
     throw new Error('MONGODB_URI must be a MongoDB connection URI.');
-  const origins = config.CORS_ORIGINS.split(',')
+  const configured = [...config.CORS_ORIGINS.split(','), config.RENDER_EXTERNAL_URL]
     .map((value) => value.trim())
     .filter(Boolean);
+  const origins = configured.length
+    ? [...new Set(configured)]
+    : ['http://localhost:4200', 'http://localhost:4201'];
   if (
     !origins.length ||
     origins.some((origin) => {
@@ -63,6 +74,9 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env) {
     geminiModel: config.GEMINI_MODEL,
     database: config.MONGODB_DATABASE,
     origins,
+    clientIpHeader: config.CLIENT_IP_HEADER,
+    geminiDailyLimit: config.GEMINI_DAILY_LIMIT,
+    serpDailyLimit: config.SERPAPI_DAILY_LIMIT,
     production: config.NODE_ENV === 'production',
   };
 }

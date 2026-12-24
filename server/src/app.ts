@@ -1,8 +1,9 @@
 import type { AccountHistoryRepository } from './account-history.js';
-import express, { ErrorRequestHandler } from 'express';
+import express, { ErrorRequestHandler, Request, RequestHandler } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import { rateLimit } from 'express-rate-limit';
+import { ipKeyGenerator, rateLimit as createRateLimit, type Options } from 'express-rate-limit';
+import { isIP } from 'node:net';
 import { randomUUID } from 'node:crypto';
 import type { VisualSearch } from './visual-search.js';
 import type { ImportHistory } from './imported-history.js';
@@ -32,9 +33,20 @@ export function createApp(options: {
   resolveRetailer?: ResolveRetailer;
   visualSearch?: VisualSearch;
   importHistory?: ImportHistory;
+  /** Compiled Angular app, served for every non-API path. */
+  website?: RequestHandler;
+  /** Header set by the hosting proxy that holds the visitor's IP. Only set it behind that proxy. */
+  clientIpHeader?: string;
 }) {
   const app = express();
+  const visitorKey = (req: Request) => {
+    const forwarded = options.clientIpHeader && req.get(options.clientIpHeader)?.trim();
+    return ipKeyGenerator(forwarded && isIP(forwarded) ? forwarded : req.ip || 'unknown');
+  };
+  const rateLimit = (limits: Partial<Options>) =>
+    createRateLimit({ keyGenerator: visitorKey, ...limits });
   app.disable('x-powered-by');
+  if (options.website) app.use(options.website);
   app.use(helmet());
   app.use((req, res, next) => {
     res.locals['requestId'] = randomUUID();
