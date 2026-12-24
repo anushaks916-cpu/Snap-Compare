@@ -1,0 +1,210 @@
+@media (max-width: 600px) {
+  .insights-header {
+    padding: 16px 13px 13px;
+    gap: 8px;
+  }
+  .insights-product-art {
+    width: 43px;
+    height: 51px;
+    border-radius: 7px;
+  }
+  .insights-product-name h2 {
+    font-size: 14px;
+    letter-spacing: -0.4px;
+    line-height: 1.35;
+  }
+  .insights-product-name p {
+    font-size: 8px;
+  }
+  .mini-eyebrow {
+    font-size: 6px;
+    padding: 2px 3px;
+  }
+  .mini-eyebrow app-icon {
+    width: 8px;
+    height: 8px;
+  }
+  .insights-header .icon-button {
+    width: 27px;
+    height: 27px;
+    border-radius: 7px;
+  }
+  .insights-header .icon-button app-icon {
+    width: 17px;
+    height: 17px;
+  }
+  .insights-body {
+    padding: 12px 13px 16px;
+  }
+  .data-banner {
+    font-size: 8px;
+    align-items: flex-start;
+    padding: 7px;
+    gap: 5px;
+    margin-bottom: 12px;
+  }
+  .data-banner app-icon {
+    width: 12px;
+    height: 12px;
+    margin-top: 1px;
+  }
+  .summary-grid {
+    gap: 5px;
+    margin-bottom: 19px;
+  }
+  .summary-card {
+    padding: 11px 7px;
+    gap: 0;
+    justify-content: center;
+    text-align: center;
+    border-radius: 8px;
+  }
+  .summary-card > .stat-icon {
+    display: none;
+  }
+  .summary-card > div {
+    gap: 6px;
+  }
+  .summary-card > div > span {
+    font-size: 8px;
+  }
+  .summary-card strong {
+    font-size: 17px;
+    letter-spacing: -0.5px;
+  }
+  .summary-card small {
+    font-size: 7px;
+  }
+  .insight-section {
+    margin-top: 17px;
+  }
+  .insight-section summary h3 {
+    font-size: 14px;
+  }
+  .number-label {
+    width: 24px;
+    height: 23px;
+    font-size: 10px;
+    border-radius: 6px;
+  }
+  .section-pill {
+    font-size: 7px;
+    padding: 5px 6px;
+    gap: 3px;
+  }
+  .section-pill app-icon {
+    width: 10px;
+    height: 10px;
+  }
+  .insight-section summary {
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .offer-row {
+    gap: 8px;
+    padding: 10px 8px;
+    border-radius: 9px;
+  }
+  .retailer-logo {
+    width: 29px;
+    height: 31px;
+    font-size: 28px;
+    border-radius: 6px;
+  }
+  .retailer-2 {
+    font-size: 14px;
+  }
+  .offer-info h4 {
+    font-size: 10px;
+  }
+  .offer-info > div {
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .best-badge {
+    font-size: 5px;
+    padding: 2px 3px;
+  }
+  .offer-info p {
+    font-size: 7px;
+    line-height: 1.5;
+  }
+  .offer-row > strong {
+    font-size: 13px;
+    letter-spacing: -0.4px;
+    margin-right: 0;
+  }
+  .deal-button {
+    font-size: 8px;
+    padding: 6px;
+    gap: 3px;
+    min-height: 29px;
+    border-radius: 7px;
+  }
+  .deal-button app-icon {
+    width: 10px;
+    height: 10px;
+  }
+  .chart-card {
+    padding: 12px 9px;
+  }
+  .spec-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .spec-card {
+    padding: 9px 10px;
+  }
+  .spec-card span {
+    font-size: 8px;
+  }
+  .spec-card strong {
+    font-size: 10px;
+  }
+  .analysis-card {
+    padding: 12px 10px;
+    gap: 7px;
+  }
+  .analysis-card h4 {
+    font-size: 11px;
+  }
+  .analysis-card p {
+    font-size: 10px;
+  }
+  .analysis-card > app-icon {
+    width: 17px;
+    height: 17px;
+  }
+  .analysis-tags {
+    gap: 5px;
+  }
+  .pro-tag,
+  .caution-tag {
+    font-size: 7px;
+    padding: 4px 6px;
+  }
+  .insights-footer {
+    padding: 12px 13px;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .insights-footer > span {
+    font-size: 8px;
+    flex-basis: 100%;
+    margin-bottom: 3px;
+  }
+  .insights-footer button {
+    font-size: 10px;
+    flex: 1;
+    min-height: 36px;
+  }
+  .insight-empty {
+    padding: 23px 12px;
+  }
+  .insight-empty p {
+    font-size: 9px;
+  }
+  .insight-empty h4 {
+    font-size: 12px;
+  }
+}

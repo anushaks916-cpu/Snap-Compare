@@ -1,0 +1,500 @@
+<app-modal [open]="!!store.selected()" label="Product Insights" (closed)="store.selected.set(null)">
+  @if (store.selected(); as product) {
+    <div class="insights-header">
+      <div class="insights-product-art">
+        <app-product-art [kind]="product.art" [image]="product.image" [name]="product.name" />
+      </div>
+      <div class="insights-product-name">
+        <span class="mini-eyebrow"><app-icon name="sparkles" /> PRODUCT INSIGHTS</span>
+        <h2>{{ product.name }}</h2>
+        <p>
+          {{ product.category }} <span>·</span> {{ product.brand || 'Brand not specified' }}
+          @if (product.variant) {
+            <span>·</span> {{ product.variant }}
+          }
+        </p>
+      </div>
+      <button
+        class="icon-button save-button"
+        [class.is-saved]="store.selectedSaved()"
+        [attr.aria-label]="store.selectedSaved() ? 'Unsave product' : 'Save product'"
+        [attr.aria-pressed]="store.selectedSaved()"
+        [disabled]="product.photoDetailsPending || !store.canSave() || store.isSaving(product.id)"
+        [attr.title]="
+          store.syncError() ||
+          (store.syncLoading() ? 'Loading your saved products' : 'Save product')
+        "
+        (click)="store.toggleSave(product)"
+      >
+        <app-icon name="heart" /></button
+      ><button
+        class="icon-button"
+        aria-label="Close product insights"
+        (click)="store.selected.set(null)"
+      >
+        <app-icon name="close" />
+      </button>
+    </div>
+    <div class="insights-body">
+      <div class="data-banner">
+        <app-icon name="info" /><span>{{
+          product.demo
+            ? 'Example product · All prices, history and recommendations below are illustrative.'
+            : product.imageSearch
+              ? 'Image search comes first. Visual candidates are not verified exact products.'
+            : 'Shopping search results: verify the exact model, variant and final price before buying.'
+        }}</span>
+      </div>
+      @if (!product.demo && product.image) {
+        <app-visual-matches [image]="product.image" [product]="product" [automatic]="!!product.imageSearch" [selectedUrl]="product.selectedCandidate?.url || ''" (chosen)="selectCandidate($event)" (results)="photoCandidates.set($event)" />
+      }
+      @if (product.selectedCandidate; as candidate) {
+        <div class="data-banner">
+          <app-icon name="check" />
+          <span>Selected: {{ candidate.title }}. {{ product.photoDetailsPending ? 'Review its details below before comparing prices.' : 'Retailer listings must match the same article and variant.' }}</span>
+          <a [href]="candidate.url" target="_blank" rel="noopener noreferrer nofollow">View selected listing</a>
+          <button class="outline-button" (click)="editSelectedDetails()">Edit comparison details</button>
+        </div>
+      }
+      <details class="insight-section" open>
+        <summary>
+          <span class="number-label">01</span>
+          <h3>Compare prices</h3>
+          <span class="pill section-pill">{{ retailerSites() }} sites · {{ offers().length }} prices</span
+          ><app-icon class="collapse-icon" name="chevron" />
+        </summary>
+      @if (product.photoDetailsPending) {
+        <details class="photo-details" [open]="!offers().length">
+          <summary><h3>{{ product.selectedCandidate ? 'Verify size and product details for an exact comparison' : 'Select an image match above, or enter product details' }}</h3></summary>
+          @if (product.recognitionLoading) {
+            <p role="status">Finding product details... Image search is running above.</p>
+          } @else {
+            <p>Check the brand, model/article code and variant on the retailer page. Leave unknown fields blank; without an exact code, matches remain unverified.</p>
+          }
+          @if (product.recognitionMessage) { <p role="status">{{ product.recognitionMessage }}</p> }
+          @if (photoForm(); as form) {
+            <form (ngSubmit)="confirmPhoto()">
+              <label>Product name<input name="photoName" [(ngModel)]="form.name" maxlength="160" /></label>
+              <label>Category<select name="photoCategory" [(ngModel)]="form.category">@for (category of categories; track category) { <option [value]="category">{{ category }}</option> }</select></label>
+              <label>Brand<input name="photoBrand" [(ngModel)]="form.brand" maxlength="80" /></label>
+              <label>Model / article code<input name="photoModel" [(ngModel)]="form.model" maxlength="100" /></label>
+              <label>Variant<input name="photoVariant" [(ngModel)]="form.variant" maxlength="160" /></label>
+              @for (spec of form.specs || []; track $index) {
+                <label>{{ spec.label }}<input [name]="'photoSpec' + $index" [(ngModel)]="spec.value" maxlength="100" /></label>
+              }
+              <button class="primary-button" type="submit">Confirm details and compare prices</button>
+            </form>
+          }
+          @if (photoError()) { <p class="error-message" role="alert">{{ photoError() }}</p> }
+        </details>
+      }
+      @if (!product.photoDetailsPending || product.selectedCandidate || offers().length || unpricedListings().length) {
+        @if (offers().length || !product.photoDetailsPending) {
+          <div class="summary-grid price-summary">
+            <div class="summary-card">
+              <span class="stat-icon amber"><app-icon name="trophy" /></span>
+              <div>
+                <span>Best listed price</span>
+                <strong class="price">{{ best() === null ? '—' : (best() | currency: 'INR' : 'symbol' : '1.0-0') }}</strong>
+                <small>Lowest price shown. Check size, variant and final retailer price.</small>
+              </div>
+            </div>
+          </div>
+        }
+        @if (product.photoDetailsPending && offers().length) {
+          <p role="status">Retailer prices for matching product names are shown below. Confirm the same size and variant before treating them as an exact comparison.</p>
+        }
+        @if (pricesLoading() && !offers().length) {
+          <div class="insight-empty" role="status">
+            <h4>Searching prices...</h4>
+            <p>Checking Google Shopping listings in India.</p>
+          </div>
+        } @else if (pricesError() && !offers().length) {
+          <div class="insight-empty">
+            <h4>Prices unavailable</h4>
+            <p class="error-message" role="alert">{{ pricesError() }}</p>
+            <button class="outline-button" (click)="retryPrices()">Retry price search</button>
+          </div>
+        } @else if (offers().length) {
+          @if (pricesLoading()) { <p role="status">Checking additional retailer prices...</p> }
+          @if (pricesError()) { <p class="error-message" role="status">Additional price search: {{ pricesError() }} Image-match listing prices are shown below.</p> }
+          <div class="offer-list">
+            @for (group of offerGroups(); track group.label) {
+              <details class="offer-result-group" open>
+                <summary class="offer-group-heading">
+                  <h4>{{ group.label }} ({{ group.offers.length }})</h4>
+                </summary>
+                <p class="offer-group-note">{{ group.note }}</p>
+                @for (offer of group.offers; track $index; let i = $index) {
+                  <div class="offer-row" [class.best-offer]="isBest(offer)">
+                    <span class="offer-product-image">
+                      @if (offer.thumbnail && !failedImages().has(offer.thumbnail)) {
+                        <img
+                          [src]="offer.thumbnail"
+                          [alt]="offer.title || 'Product from ' + offer.retailer"
+                          width="64"
+                          height="76"
+                          loading="lazy"
+                          decoding="async"
+                          referrerpolicy="no-referrer"
+                          (error)="imageFailed(offer.thumbnail)"
+                        />
+                      } @else {
+                        <app-icon name="image" aria-label="Product image unavailable" />
+                      }
+                    </span>
+                    <div class="offer-info">
+                      <div>
+                        <h4>{{ offer.retailer }}</h4>
+                        @if (isBest(offer)) {
+                          <span class="best-badge">BEST PRICE</span>
+                        }
+                      </div>
+                      @if (offer.title) {
+                        <p class="listing-title">{{ offer.title }}</p>
+                      }
+                      @if (
+                        offer.matchReason ||
+                        offer.match === 'possible' ||
+                        offer.match === 'alternative'
+                      ) {
+                        <p class="match-warning">
+                          {{
+                            offer.matchReason || 'Full model and configuration are not confirmed.'
+                          }}
+                        </p>
+                      }
+                      @if (!product.demo) {
+                        <p>Condition: {{ offer.condition || 'Not specified' }}</p>
+                        @if (offer.configuration?.length) {
+                          <p>Listed configuration: {{ offer.configuration!.join(' / ') }}</p>
+                        }
+                        @if (offer.checkedAt) {
+                          <p>Checked {{ offer.checkedAt | date: 'short' }}</p>
+                        }
+                      }
+                      <p>
+                        {{ product.demo ? 'Example offer' : 'Listed price' }} / {{ offer.delivery }}
+                      </p>
+                      @if (linkErrors()[linkId(offer)]) {
+                        <p class="error-message" role="alert">{{ linkErrors()[linkId(offer)] }}</p>
+                      }
+                    </div>
+                    <strong [class.price]="isBest(offer)">{{
+                      offer.price | currency: 'INR' : 'symbol' : '1.0-0'
+                    }}</strong>
+                    @if (!product.demo && retailerHref(offer); as href) {
+                      <a
+                        [class]="
+                          isBest(offer)
+                            ? 'primary-button deal-button'
+                            : 'outline-button deal-button'
+                        "
+                        [href]="href"
+                        (click)="visitProduct(offer, $event)"
+                        [attr.aria-disabled]="linkPending().has(linkId(offer))"
+                        target="_blank"
+                        rel="noopener noreferrer nofollow"
+                      >
+                        {{ linkPending().has(linkId(offer)) ? 'Opening product...' : 'Visit site' }}
+                        <app-icon name="external" />
+                      </a>
+                    } @else if (product.demo) {
+                      <button
+                        [class]="
+                          isBest(offer)
+                            ? 'primary-button deal-button'
+                            : 'outline-button deal-button'
+                        "
+                        (click)="demoDeal()"
+                      >
+                        View deal <app-icon name="external" />
+                      </button>
+                    } @else {
+                      <span class="retailer-link-missing">Exact product link unavailable</span>
+                    }
+                  </div>
+                }
+              </details>
+            }
+          </div>
+        } @else {
+          <div class="insight-empty">
+            <span class="empty-icon"><app-icon name="tag" /></span>
+            <h4>No matching offers</h4>
+            @if (product.selectedCandidate) {
+              <p>The image search found retailer pages, but no matching INR price was supplied. Open the selected listing to check its current price, or add its exact model/article code.</p>
+            } @else {
+            <p>
+              No listings matched the confirmed product details.<br />Check the model and variant,
+              or try again later.
+            </p>
+            }
+          </div>
+        }
+        @if (unpricedListings().length) {
+          <div class="offer-list">
+            <h4>Also listed on these sites</h4>
+            <p class="offer-group-note">Matching product-name listings whose prices were not supplied. Check the retailer for price, size and availability.</p>
+            @for (listing of unpricedListings(); track listing.url) {
+              <div class="offer-row">
+                <span class="offer-product-image">
+                  @if (listing.thumbnail && !failedImages().has(listing.thumbnail)) {
+                    <img [src]="listing.thumbnail" [alt]="listing.title" width="64" height="76" loading="lazy" referrerpolicy="no-referrer" (error)="imageFailed(listing.thumbnail)" />
+                  } @else { <app-icon name="image" /> }
+                </span>
+                <div class="offer-info"><h4>{{ listing.retailer }}</h4><p class="listing-title">{{ listing.title }}</p></div>
+                <small>Check price on site</small>
+                <a class="outline-button deal-button" [href]="listing.url" target="_blank" rel="noopener noreferrer nofollow">Visit site <app-icon name="external" /></a>
+              </div>
+            }
+          </div>
+        }
+        @if (!product.demo && prices()) {
+          <p class="price-source">
+            Source: Google Shopping via SerpApi / Checked
+            {{ prices()!.checkedAt | date: 'medium' }}. Listings may differ in condition or
+            configuration. Listed item prices may exclude delivery and taxes. Confirm the final
+            payable price and availability on the seller page.
+          </p>
+          <button
+            class="text-button price-refresh"
+            (click)="retryPrices()"
+            [disabled]="pricesLoading()"
+          >
+            Refresh prices
+          </button>
+        }
+      }
+      </details>
+      @if (!product.photoDetailsPending || imageReference()) {
+      @if (!product.photoDetailsPending && !product.demo && canFindSimilar()) {
+        <section class="similar-products" aria-label="Similar products">
+          <div class="similar-products-heading">
+            <div>
+              <h3>Similar products</h3>
+              <p>Different items, shown automatically. Swipe or scroll to explore.</p>
+            </div>
+            <div class="carousel-controls">
+              <button
+                class="icon-button"
+                aria-label="Scroll similar products left"
+                (click)="scrollSimilar(similarTrack, -1)"
+              >
+                ←
+              </button>
+              <button
+                class="icon-button"
+                aria-label="Scroll similar products right"
+                (click)="scrollSimilar(similarTrack, 1)"
+              >
+                →
+              </button>
+            </div>
+          </div>
+          @if (similarLoading()) {
+            <p class="carousel-status" role="status">Finding similar products...</p>
+          }
+          @if (similarError()) {
+            <p class="error-message" role="status">{{ similarError() }}</p>
+            <button class="outline-button" (click)="retrySimilar()">Retry similar products</button>
+          }
+          <div
+            #similarTrack
+            class="similar-track"
+            tabindex="0"
+            role="region"
+            aria-label="Similar product listings, scroll horizontally"
+          >
+            @for (offer of similarOffers(); track offer.listingId || $index) {
+              <article class="similar-card">
+                <div class="similar-card-image">
+                  @if (offer.thumbnail && !failedImages().has(offer.thumbnail)) {
+                    <img
+                      [src]="offer.thumbnail"
+                      [alt]="offer.title || offer.retailer"
+                      width="180"
+                      height="160"
+                      loading="lazy"
+                      decoding="async"
+                      referrerpolicy="no-referrer"
+                      (error)="imageFailed(offer.thumbnail)"
+                    />
+                  } @else {
+                    <app-icon name="image" aria-label="Product image unavailable" />
+                  }
+                </div>
+                <span class="similar-label">Similar item</span>
+                <h4>{{ offer.title || 'Product listing' }}</h4>
+                <p class="similar-retailer">{{ offer.retailer }}</p>
+                <strong>{{ offer.price | currency: 'INR' : 'symbol' : '1.0-0' }}</strong>
+                @if (retailerHref(offer); as href) {
+                  <a
+                    class="outline-button"
+                    [href]="href"
+                    (click)="visitProduct(offer, $event)"
+                    [attr.aria-disabled]="linkPending().has(linkId(offer))"
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    >{{ linkPending().has(linkId(offer)) ? 'Opening product...' : 'Visit site' }}
+                    <app-icon name="external"
+                  /></a>
+                }
+                @if (!retailerHref(offer)) {
+                  <small>Exact product link unavailable</small>
+                }
+                @if (linkErrors()[linkId(offer)]) {
+                  <p class="error-message" role="alert">{{ linkErrors()[linkId(offer)] }}</p>
+                }
+              </article>
+            }
+          </div>
+          @if (!similarLoading() && !similarError() && !similarOffers().length) {
+            <p class="carousel-status">No similar listings are available right now.</p>
+          }
+          <p class="carousel-status">
+            Brand, article, size and specifications may differ. These prices are not used for the
+            original item's comparison or history.
+          </p>
+        </section>
+      }
+      <details class="insight-section" open>
+        <summary>
+          <span class="number-label">02</span>
+          <h3>Price history</h3>
+          <app-icon class="collapse-icon" name="chevron" />
+        </summary>
+        @if (!product.demo) {
+          <button class="outline-button" [disabled]="googleHistoryLoading()" (click)="loadGoogleHistory()">{{ googleHistoryLoading() ? 'Checking Google history...' : 'Check Google history' }}</button>
+          <p class="price-source">Look for earlier INR prices. Availability depends on the product and variant.</p>
+          @if (googleHistoryMessage()) { <p class="price-source" role="status">{{ googleHistoryMessage() }}</p> }
+          @if (googleObservations().length) {
+            <h4>Google product history · INR</h4>
+            <app-observed-history [observations]="googleObservations()" />
+          }
+          <h4>SnapCompare observations</h4>
+        }
+        @if (product.imageSearch && imageReference(); as listing) {
+          <p class="price-source">Recorded observations for {{ listing.title }} across matching retailer listings. Each listing has its own chart line; different known variants are excluded. Google history is shown separately above.</p>
+        }
+        @if (!product.demo && historyLoading() && !observations().length) {
+          <div class="insight-empty" role="status">Loading recorded prices...</div>
+        } @else if (!product.demo && observations().length) {
+          @if (historyLoading()) { <p class="price-source" role="status">Showing the current checked price while stored observations load.</p> }
+          <app-observed-history [observations]="observations()" />
+        } @else {
+          <div class="insight-empty">
+            <span class="empty-icon"><app-icon name="chart" /></span>
+            <h4>{{ historyError() ? 'Recorded history could not load' : 'Price history not available yet' }}</h4>
+            <p>
+              {{
+                historyError()
+                  ? 'This is a loading error, not confirmation that no history exists.'
+                  : product.imageSearch && imageReference()
+                    ? 'No recorded observations matched this exact retailer listing and title. Other sites and variants have separate histories. A supplied price is needed to create the first observation.'
+                  : product.model
+                  ? 'Model-matched prices are recorded when you check this product. Earlier prices are not available; similar listings are excluded.'
+                  : 'Select a retailer listing or enter an exact model to load its observations. Similar-product prices are kept separate.'
+              }}
+            </p>
+          </div>
+        }
+        @if (!product.demo && historyError()) {
+          <p class="error-message" role="status">{{ historyError() }}</p>
+        }
+      </details>
+      <details class="insight-section" open>
+        <summary>
+          <span class="number-label">03</span>
+          <h3>Product details</h3>
+          <span class="pill section-pill"
+            ><app-icon name="info" />
+            {{ product.demo ? 'Example specifications' : 'Specifications' }}</span
+          ><app-icon class="collapse-icon" name="chevron" />
+        </summary>
+        @if (product.specs.length) {
+          <div class="spec-grid">
+            @for (spec of product.specs; track spec.label) {
+              <div class="spec-card">
+                <app-icon [name]="product.art" />
+                <div>
+                  <span>{{ spec.label }}</span><strong>{{ spec.value }}</strong>
+                </div>
+              </div>
+            }
+          </div>
+        }
+        @if (product.analysis) {
+          <div class="analysis-card">
+            <app-icon name="sparkles" />
+            <div>
+              <h4>A smarter buying perspective</h4>
+              <p>{{ product.analysis }}</p>
+              <div class="analysis-tags">
+                @for (pro of product.pros; track pro) {
+                  <span class="pro-tag"><app-icon name="check" /> {{ pro }}</span>
+                }
+                @if (product.caution) {
+                  <span class="caution-tag">△ {{ product.caution }}</span>
+                }
+              </div>
+            </div>
+          </div>
+        } @else if (!product.specs.length) {
+          <div class="insight-empty compact">
+            <span class="empty-icon"><app-icon name="info" /></span>
+            <h4>Product details not available yet</h4>
+            <p>Check the retailer listing for specifications and variant information.</p>
+          </div>
+        }
+      </details>
+      @if (message()) {
+        <div class="feedback-message" role="status"><app-icon name="info" />{{ message() }}</div>
+      }
+      }
+      @if (store.notice()) {
+        <p class="error-message" role="status">{{ store.notice() }}</p>
+      }
+      @if (store.syncError()) {
+        <div class="feedback-message" role="status">
+          <app-icon name="info" /><span>{{ store.syncError() }}</span
+          ><button class="soft-button" [disabled]="store.syncLoading()" (click)="store.retrySync()">
+            Retry sync
+          </button>
+        </div>
+      }
+    </div>
+    <div class="insights-footer">
+      @if (store.syncError() || store.notice()) {
+        <p class="save-status" role="status">{{ store.syncError() || store.notice() }}</p>
+      }
+      <span
+        ><app-icon name="shield" />
+        {{
+          product.demo ? 'Illustrative preview · Not live prices' : 'Your product. Your decision.'
+        }}</span
+      ><button class="outline-button" (click)="store.selected.set(null)">Close</button>
+      @if (store.syncError()) {
+        <button class="primary-button" [disabled]="store.syncLoading()" (click)="store.retrySync()">
+          {{ store.syncLoading() ? 'Retrying account saves...' : 'Retry account saves' }}
+        </button>
+      } @else {
+        <button
+          class="primary-button"
+          [disabled]="product.photoDetailsPending || !store.canSave() || store.isSaving(product.id)"
+          (click)="store.toggleSave(product)"
+        >
+          <app-icon [name]="store.selectedSaved() ? 'check' : 'heart'" />{{
+            store.isSaving(product.id)
+              ? 'Saving…'
+              : store.syncLoading()
+                ? 'Loading your saves…'
+                : store.selectedSaved()
+                  ? 'Saved to your list'
+                  : 'Save product'
+          }}
+        </button>
+      }
+    </div>
+  }
+</app-modal>

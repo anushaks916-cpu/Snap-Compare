@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>SnapCompare · Discover. Compare. Save.</title>
+    <base href="/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#6727ed" />
+    <script>
+      (() => {
+        let mode;
+        try {
+          mode = localStorage.getItem('snapcompare.theme');
+        } catch {}
+        if (mode !== 'light' && mode !== 'dark')
+          mode = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = mode;
+        document.documentElement.style.colorScheme = mode;
+        document.querySelector('meta[name="theme-color"]').content =
+          mode === 'dark' ? '#15121e' : '#6727ed';
+      })();
+    </script>
+    <meta
+      name="description"
+      content="Discover products, compare retailer offers and explore buying insights in one place. Your smart shopping companion."
+    />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  </head>
+  <body>
+    <app-root></app-root>
+  </body>
+</html>

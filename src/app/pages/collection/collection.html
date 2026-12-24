@@ -1,0 +1,186 @@
+<div class="collection-page page-shell">
+  <a routerLink="/" class="text-button back-link">← Back to discover</a>
+  <div class="collection-heading">
+    <div>
+      <span class="eyebrow"
+        ><app-icon [name]="isSaved() ? 'heart' : 'history'" /> YOUR SHOPPING SPACE</span
+      >
+      <h1>{{ isSaved() ? 'Good finds. Kept close.' : 'Your trail of discoveries.' }}</h1>
+      <p>
+        {{
+          isSaved()
+            ? 'All the products you’re keeping an eye on, in one place.'
+            : 'Revisit the products you’ve explored and pick up where you left off.'
+        }}
+      </p>
+    </div>
+    @if (!isSaved() && store.history().length) {
+      <button class="outline-button" (click)="clearConfirm.set(true)">
+        <app-icon name="trash" /> Clear history
+      </button>
+    }
+  </div>
+  @if (clearConfirm()) {
+    <div class="inline-confirm" role="alert">
+      <span>Clear all browsing history? Your saved products will stay.</span
+      ><button class="soft-button" (click)="clearConfirm.set(false)">Cancel</button
+      ><button class="primary-button" (click)="store.clearHistory(); clearConfirm.set(false)">
+        Clear history
+      </button>
+    </div>
+  }
+  @if (isSaved()) {
+    @if (store.signedIn()) {
+      @if (store.guestCount() && !importDismissed()) {
+        <section class="sync-panel">
+          <app-icon name="upload" />
+          <div>
+            <h2>Bring your device saves with you.</h2>
+            <p>
+              {{ store.guestCount() }} products are saved on this device. Import them into this
+              account? They’ll stay on this device if importing fails.
+            </p>
+            <div class="sync-actions">
+              <button
+                class="primary-button"
+                [disabled]="!store.canSave() || !!store.pending().size"
+                (click)="store.importGuestSaves()"
+              >
+                {{ store.importing() ? 'Importing…' : 'Import device saves' }}</button
+              ><button class="text-button" (click)="importDismissed.set(true)">Not now</button>
+            </div>
+          </div>
+        </section>
+      }
+      <div class="sync-status">
+        <span><app-icon name="shield" /> Account saved products</span
+        ><button
+          class="text-button"
+          [disabled]="store.syncLoading() || !!store.pending().size || store.importing()"
+          (click)="store.retrySync()"
+        >
+          Refresh <app-icon name="history" />
+        </button>
+      </div>
+    } @else {
+      <section class="sync-panel">
+        <app-icon name="heart" />
+        <div>
+          <h2>Your finds, beyond this browser.</h2>
+          <p>
+            Your guest saves stay on this device. Sign in to save products to your account and
+            choose whether to import these.
+          </p>
+          <a routerLink="/login" [queryParams]="{ returnUrl: '/saved' }" class="text-button"
+            >Sign in to sync <app-icon name="arrow"
+          /></a>
+        </div>
+      </section>
+    }
+  }
+  @if (!isSaved()) {
+    <section class="sync-panel">
+      <app-icon name="shield" />
+      <div>
+        @if (!store.signedIn()) {
+          <h2>Sign in to see your history.</h2>
+          <p>Your browsing history and uploaded image previews belong to your account.</p>
+          <a routerLink="/login" [queryParams]="{ returnUrl: '/history' }" class="text-button">Sign in</a>
+        } @else {
+          <p>History and image previews sync with your account.</p>
+          <button class="text-button" [disabled]="store.historyLoading()" (click)="store.retryHistory()">Refresh history</button>
+        }
+      </div>
+    </section>
+    @if (store.historyLoading()) { <p role="status">Loading your account history...</p> }
+    @if (store.historyError()) { <p class="error-message" role="alert">{{ store.historyError() }}</p> }
+  }
+  <div class="collection-toolbar">
+    <span>{{ (isSaved() ? store.saved() : store.history()).length }} products</span
+    ><label class="search-input"
+      ><app-icon name="search" /><input
+        aria-label="Filter products"
+        placeholder="Find a product…"
+        [value]="filter()"
+        (input)="filter.set($any($event.target).value)"
+    /></label>
+  </div>
+  @if (isSaved() && store.syncLoading()) {
+    <section class="collection-empty" role="status" aria-live="polite">
+      <span class="empty-icon"><app-icon name="history" /></span>
+      <h2>Loading your saved products…</h2>
+      <p>Your account list will appear here in a moment.</p>
+    </section>
+  } @else if (isSaved() && store.syncError()) {
+    <section class="collection-empty" role="status">
+      <span class="empty-icon"><app-icon name="info" /></span>
+      <h2>We couldn’t sync your saved products.</h2>
+      <p>{{ store.syncError() }}</p>
+      <button class="primary-button" (click)="store.retrySync()">
+        Retry sync <app-icon name="history" />
+      </button>
+    </section>
+  } @else if (items().length) {
+    <div class="collection-grid">
+      @for (product of items(); track product.id) {
+        <div class="collection-entry has-remove">
+          <app-product-card [product]="product" />
+          @if (isSaved()) {
+            <button
+              class="icon-button remove-saved"
+              [attr.aria-label]="'Remove ' + product.name + ' from saved'"
+              [attr.title]="store.isSaving(product.id) ? 'Removing...' : 'Remove from saved'"
+              [disabled]="!store.canSave() || store.isSaving(product.id)"
+              (click)="store.toggleSave(product)"
+            >
+              <app-icon name="close" />
+            </button>
+          } @else {
+            <button
+              class="icon-button remove-saved"
+              [attr.aria-label]="'Remove ' + product.name + ' from history'"
+              title="Remove from history"
+              (click)="store.removeFromHistory(product.id)"
+            ><app-icon name="close" /></button>
+          }
+        </div>
+      }
+    </div>
+  } @else {
+    <section class="collection-empty">
+      <span class="empty-icon"><app-icon [name]="isSaved() ? 'heart' : 'history'" /></span>
+      <h2>
+        {{
+          filter()
+            ? 'No products match your search'
+            : isSaved()
+              ? 'Your next great find belongs here.'
+              : 'Every discovery starts somewhere.'
+        }}
+      </h2>
+      <p>
+        {{
+          filter()
+            ? 'Try another product name or category.'
+            : isSaved()
+              ? 'Tap the heart in Product Insights to save a product for later.'
+              : 'Search for a product or upload a screenshot to start your history.'
+        }}
+      </p>
+      <a routerLink="/" class="primary-button">Discover products <app-icon name="arrow" /></a>
+    </section>
+  }
+  <p class="collection-note">
+    <app-icon name="shield" />
+    {{
+      isSaved() && store.signedIn()
+        ? 'Saved metadata syncs with your account. Uploaded images are never synced.'
+        : isSaved()
+          ? 'Guest saves stay on this device. Sign in to keep account history.'
+          : 'History and compact image previews sync with your account. Removing an entry also removes its stored preview.'
+    }}
+  </p>
+  @if (store.notice()) {
+    <p class="error-message" role="status">{{ store.notice() }}</p>
+  }
+</div>

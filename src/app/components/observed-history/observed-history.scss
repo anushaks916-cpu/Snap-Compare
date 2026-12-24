@@ -1,0 +1,76 @@
+:host {
+  display: block;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.history-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+}
+button {
+  padding: 5px 8px;
+  margin-left: 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-soft);
+  color: var(--text-secondary);
+  font-size: 11px;
+  cursor: pointer;
+}
+button.active {
+  background: var(--purple);
+  color: white;
+}
+.history-scroll {
+  overflow: auto;
+}
+svg {
+  width: 100%;
+  min-width: 350px;
+  display: block;
+}
+text {
+  font-size: 10px;
+  fill: var(--text-secondary);
+}
+.history-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 11px;
+}
+.history-legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 5px;
+}
+p,
+summary {
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--text-secondary);
+  margin-top: 10px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+td,
+th {
+  text-align: left;
+  padding: 8px;
+  border-bottom: 1px solid var(--border);
+}
+small {
+  display: block;
+  color: var(--text-secondary);
+  max-width: 220px;
+}

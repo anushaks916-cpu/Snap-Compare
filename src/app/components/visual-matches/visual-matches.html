@@ -1,0 +1,40 @@
+<section aria-label="Search by photo">
+  <h3>Image matches</h3>
+  <p>Retailer product listings only. Your photo will be sent to SerpApi and Google for visual search.</p>
+  <button class="outline-button" (click)="search()" [disabled]="loading()">
+    {{ loading() ? 'Searching by photo...' : searched() ? 'Search photo again' : 'Search by photo' }}
+  </button>
+  @if (error()) { <p role="alert">{{ error() }}</p> }
+  @if (loading()) { <p role="status">Looking for visually matching listings...</p> }
+  <div class="visual-track" tabindex="0" role="region" aria-label="Photo search candidates, scroll horizontally">
+    @for (candidate of visibleCandidates(); track candidate.url) {
+      <article>
+        @if (candidate.thumbnail) {
+          <img [src]="candidate.thumbnail" [alt]="candidate.title" loading="lazy" referrerpolicy="no-referrer" (error)="$any($event.target).hidden = true" />
+        }
+        <small>Visual candidate · not verified</small>
+        <h4>{{ candidate.title }}</h4>
+        <p>{{ candidate.retailer }}</p>
+        <button type="button" class="outline-button" [attr.aria-pressed]="selectedUrl() === candidate.url" (click)="chosen.emit(candidate)">
+          {{ selectedUrl() === candidate.url ? 'Selected for comparison' : 'Select this product' }}
+        </button>
+        <a class="outline-button" [href]="candidate.url" target="_blank" rel="noopener noreferrer nofollow">View listing</a>
+      </article>
+    }
+    @if (candidates().length > 12 && !expanded()) {
+      <div class="view-more-card">
+        <button type="button" class="outline-button" (click)="expanded.set(true)">View more →</button>
+        <small>{{ candidates().length - 12 }} more product matches</small>
+      </div>
+    }
+  </div>
+  @if (candidates().length) {
+    <p role="status">Showing {{ visibleCandidates().length }} of {{ candidates().length }} product matches.</p>
+  }
+  @if (searched() && !candidates().length && !loading()) {
+    <p>No matching retailer product pages found. Social posts, profiles and editorial pages are excluded. Try a clearer product photo or enter its name and model.</p>
+  }
+  @if (candidates().length) {
+    <p>Select a product, then review its brand, article code and variant to compare prices. Other visual candidates stay separate. Image-only prices do not contribute to savings or history.</p>
+  }
+</section>

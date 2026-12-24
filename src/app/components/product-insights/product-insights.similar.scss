@@ -1,0 +1,130 @@
+.similar-products {
+  width: 100%;
+  min-width: 0;
+  margin: 24px 0;
+}
+.similar-products-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  h3 {
+    font-size: 16px;
+  }
+  p {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-top: 5px;
+    line-height: 1.5;
+  }
+}
+.carousel-controls {
+  display: flex;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.similar-track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 200px;
+  gap: 12px;
+  overflow-x: auto;
+  max-width: 100%;
+  padding: 2px 2px 12px;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+}
+.similar-track:focus-visible {
+  outline: 2px solid var(--purple);
+  outline-offset: 3px;
+}
+.similar-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  scroll-snap-align: start;
+  h4 {
+    font-size: 12px;
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 54px;
+    overflow-wrap: anywhere;
+  }
+  strong {
+    font-size: 16px;
+  }
+  small {
+    font-size: 10px;
+    color: var(--text-secondary);
+  }
+  .outline-button {
+    margin-top: auto;
+    text-decoration: none;
+    justify-content: center;
+    font-size: 11px;
+  }
+}
+.similar-card-image {
+  height: 150px;
+  background: var(--surface-soft);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  app-icon {
+    width: 30px;
+    height: 30px;
+    color: var(--text-secondary);
+  }
+}
+.similar-label {
+  color: var(--purple);
+  font-size: 10px;
+  font-weight: 600;
+}
+.similar-retailer {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.carousel-status {
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  margin: 10px 0;
+}
+@media (max-width: 600px) {
+  .similar-track {
+    grid-auto-columns: 165px;
+    gap: 10px;
+  }
+  .similar-card {
+    padding: 10px;
+  }
+  .similar-card-image {
+    height: 130px;
+  }
+  .similar-products-heading h3 {
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .similar-track {
+    scroll-behavior: auto;
+  }
+}

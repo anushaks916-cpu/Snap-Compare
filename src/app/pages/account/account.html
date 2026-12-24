@@ -1,0 +1,146 @@
+<div class="account-page page-shell">
+  <a routerLink="/" class="text-button back-link">← Back to discover</a>
+  @if (auth.user(); as user) {
+    <div class="account-heading">
+      <div>
+        <span class="eyebrow"><app-icon name="user" /> YOUR SHOPPING SPACE</span>
+        <h1>A space that feels like you.</h1>
+        <p>Your profile and your finds, together.</p>
+      </div>
+      <span class="example-label">YOUR ACCOUNT</span>
+    </div>
+    <div class="account-notice">
+      <app-icon name="info" />
+      <p>
+        <strong>You’re signed in with Firebase.</strong> Your saved product list syncs with your
+        account when the saved-products service is available. History and compact uploaded image previews sync with your account. Device
+        saves are imported only when you choose.
+      </p>
+    </div>
+    @if (auth.message()) {
+      <p class="account-feedback" role="status"><app-icon name="check" />{{ auth.message() }}</p>
+    }
+    @if (auth.warning()) {
+      <p class="account-error" role="status">{{ auth.warning() }}</p>
+    }
+    @if (error()) {
+      <p class="account-error" role="alert">{{ error() }}</p>
+    }
+    @if (!user.emailVerified) {
+      <div class="verification-panel">
+        <app-icon name="mail" />
+        <div>
+          <strong>Verify your email address</strong>
+          <p>Open the verification link in your inbox to confirm this email belongs to you.</p>
+          <div>
+            <button class="outline-button" [disabled]="busy()" (click)="verifyEmail()">
+              Send verification email</button
+            ><button class="text-button" [disabled]="busy()" (click)="refreshEmail()">
+              I’ve verified my email
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+    <div class="account-layout">
+      <section class="profile-card" aria-labelledby="profile-title">
+        <div class="profile-heading">
+          <span class="account-avatar">{{ auth.initials() }}</span>
+          <div>
+            <h2 id="profile-title">{{ user.name }}</h2>
+            <p>{{ user.email }}</p>
+            <span class="example-label">{{
+              user.emailVerified ? 'EMAIL VERIFIED' : 'EMAIL NOT VERIFIED'
+            }}</span>
+          </div>
+        </div>
+        <div class="profile-details">
+          <h3>Profile details</h3>
+          @if (editing()) {
+            <form #profileForm="ngForm" (ngSubmit)="save(profileForm)" novalidate>
+              <label class="profile-field"
+                >Display name<input
+                  name="name"
+                  [(ngModel)]="name"
+                  #nameField="ngModel"
+                  required
+                  maxlength="80"
+                  [attr.aria-invalid]="nameField.touched && (nameField.invalid || !name.trim())"
+                />
+                @if (nameField.touched && (nameField.invalid || !name.trim())) {
+                  <span>Enter a display name.</span>
+                }
+              </label>
+              <div class="profile-actions">
+                <button type="button" class="outline-button" (click)="cancel()">Cancel</button
+                ><button class="primary-button" [disabled]="busy()" type="submit">
+                  {{ busy() ? 'Saving…' : 'Save changes' }}
+                </button>
+              </div>
+            </form>
+          } @else {
+            <dl>
+              <div>
+                <dt>Display name</dt>
+                <dd>{{ user.name }}</dd>
+              </div>
+              <div>
+                <dt>Email address</dt>
+                <dd>{{ user.email }}</dd>
+              </div>
+              <div>
+                <dt>Account status</dt>
+                <dd>{{ user.emailVerified ? 'Email verified' : 'Email verification pending' }}</dd>
+              </div>
+            </dl>
+            <button class="outline-button" (click)="editing.set(true)">
+              <app-icon name="edit" /> Edit display name
+            </button>
+          }
+        </div>
+        <div class="signout-area">
+          <p>Done exploring your account?</p>
+          <button class="text-button" [disabled]="busy()" (click)="signOut()">
+            <app-icon name="logout" /> Sign out
+          </button>
+        </div>
+      </section>
+      <aside class="account-sidebar">
+        <a routerLink="/saved" class="account-link-card"
+          ><span class="account-link-icon"><app-icon name="heart" /></span>
+          <div>
+            <h2>Your saved finds</h2>
+            <p>
+              {{
+                products.syncLoading()
+                  ? 'Loading your account saves…'
+                  : products.syncError()
+                    ? 'Sync currently unavailable'
+                    : products.saved().length + ' products in your account'
+              }}
+            </p>
+          </div>
+          <app-icon name="arrow" /></a
+        ><a routerLink="/history" class="account-link-card"
+          ><span class="account-link-icon"><app-icon name="history" /></span>
+          <div>
+            <h2>Your discoveries</h2>
+            <p>{{ products.history().length }} products explored with this account</p>
+          </div>
+          <app-icon name="arrow"
+        /></a>
+        <div class="account-next">
+          <app-icon name="shield" />
+          <h2>Your account, protected</h2>
+          <p>
+            Need a fresh password? Request a secure recovery link. We never store passwords in your
+            product history or saved list.
+          </p>
+          <a routerLink="/forgot-password" class="text-button"
+            >Reset your password <app-icon name="arrow"
+          /></a>
+        </div>
+      </aside>
+    </div>
+  }
+</div>

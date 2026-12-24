@@ -1,0 +1,50 @@
+<a class="skip-link" href="#main-content">Skip to content</a>
+<header class="site-header">
+  <div class="nav-inner">
+    <a routerLink="/" class="brand" aria-label="SnapCompare home"
+      ><span class="brand-mark"><app-icon name="image" /></span
+      ><span>Snap<span class="purple">Compare</span></span></a
+    >
+    <nav aria-label="Main navigation">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
+        ><app-icon name="grid" /> Home</a
+      ><a routerLink="/history" routerLinkActive="active"><app-icon name="history" /> History</a
+      ><a routerLink="/saved" routerLinkActive="active"><app-icon name="heart" /> Saved</a>
+    </nav>
+    <div class="nav-end">
+      @if (auth.loading()) {
+        <span class="profile" aria-label="Restoring your session">…</span>
+      } @else if (auth.user(); as user) {
+        <a class="profile" routerLink="/account" aria-label="Your account" [title]="user.name">{{
+          auth.initials()
+        }}</a>
+      } @else {
+        <a class="sign-in-link" routerLink="/login" aria-label="Sign in"
+          ><app-icon name="user" /><span>Sign in</span></a
+        >
+      }
+      <div class="theme-switch" role="group" aria-label="Color theme">
+        <button
+          class="theme-option"
+          [class.selected]="theme.mode() === 'light'"
+          [attr.aria-pressed]="theme.mode() === 'light'"
+          aria-label="Light mode"
+          title="Light mode"
+          (click)="theme.setMode('light')"
+        >
+          <app-icon name="sun" />
+        </button>
+        <button
+          class="theme-option"
+          [class.selected]="theme.mode() === 'dark'"
+          [attr.aria-pressed]="theme.mode() === 'dark'"
+          aria-label="Dark mode"
+          title="Dark mode"
+          (click)="theme.setMode('dark')"
+        >
+          <app-icon name="moon" />
+        </button>
+      </div>
+    </div>
+  </div>
+</header>

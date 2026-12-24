@@ -1,0 +1,15 @@
+{
+  "auth": {
+    "providers": {
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "SnapCompare",
+        "supportEmail": "YOUR_SUPPORT_EMAIL",
+        "authorizedRedirectUris": [
+          "http://localhost",
+          "https://snapcompare-anusha-261112.firebaseapp.com/__/auth/handler"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,270 @@
+.account-page {
+  padding-top: 30px;
+  padding-bottom: 60px;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.back-link {
+  font-size: 11px;
+  margin-bottom: 28px;
+}
+.account-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 15px;
+}
+.account-heading h1 {
+  font-size: 36px;
+  letter-spacing: -1.4px;
+  margin: 18px 0 10px;
+}
+.account-heading p {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.account-notice {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  border-radius: 11px;
+  padding: 14px;
+  margin: 25px 0 15px;
+}
+.account-notice app-icon {
+  width: 17px;
+  height: 17px;
+  color: var(--purple);
+}
+.account-notice p {
+  font-size: 11px;
+  line-height: 1.8;
+  color: var(--text-secondary);
+}
+.account-feedback {
+  display: flex;
+  gap: 7px;
+  align-items: flex-start;
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--success-text);
+  margin-bottom: 18px;
+}
+.account-feedback app-icon {
+  width: 15px;
+  height: 15px;
+}
+.account-layout {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 24px;
+  margin-top: 23px;
+}
+.profile-card {
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.profile-heading {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  padding: 25px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-soft);
+}
+.account-avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 61px;
+  height: 61px;
+  background: var(--lavender);
+  color: var(--purple);
+  font-size: 22px;
+  font-weight: 700;
+  border-radius: 18px;
+}
+.profile-heading h2 {
+  font-size: 20px;
+  letter-spacing: -0.5px;
+}
+.profile-heading p {
+  font-size: 11px;
+  line-height: 1.8;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+  margin: 4px 0 8px;
+}
+.profile-details {
+  padding: 25px;
+}
+.profile-details h3 {
+  font-size: 14px;
+  margin-bottom: 22px;
+}
+dl {
+  margin: 0 0 24px;
+  display: grid;
+  gap: 20px;
+}
+dt {
+  font-size: 10px;
+  color: var(--text-tertiary);
+  margin-bottom: 6px;
+}
+dd {
+  font-size: 12px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.profile-details .outline-button {
+  font-size: 11px;
+  min-height: 36px;
+}
+.profile-field {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.profile-field input {
+  border: 1px solid var(--border);
+  padding: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 9px;
+  width: 100%;
+}
+.profile-field span {
+  color: var(--warning-text);
+  font-size: 10px;
+}
+.profile-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-top: 20px;
+}
+.profile-actions button {
+  min-height: 36px;
+  font-size: 11px;
+}
+.signout-area {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 25px;
+  border-top: 1px solid var(--border);
+}
+.signout-area p {
+  font-size: 10px;
+  color: var(--text-tertiary);
+}
+.signout-area button {
+  font-size: 11px;
+}
+.account-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+.account-link-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px;
+}
+.account-link-card:hover {
+  border-color: var(--purple);
+}
+.account-link-card h2 {
+  font-size: 13px;
+  margin-bottom: 7px;
+}
+.account-link-card p {
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+.account-link-card > app-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--purple);
+  margin-left: auto;
+}
+.account-link-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--lavender);
+  color: var(--purple);
+}
+.account-next {
+  padding: 24px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.account-next > app-icon {
+  color: var(--purple);
+  margin-bottom: 13px;
+}
+.account-next h2 {
+  font-size: 15px;
+  margin-bottom: 10px;
+}
+.account-next p {
+  font-size: 11px;
+  color: var(--text-secondary);
+  line-height: 1.8;
+}
+.account-next a {
+  font-size: 10px;
+  margin-top: 20px;
+}
+@media (max-width: 760px) {
+  .account-layout {
+    grid-template-columns: 1fr;
+  }
+  .account-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .account-heading h1 {
+    font-size: 29px;
+  }
+}
+@media (max-width: 600px) {
+  .account-page {
+    padding-top: 22px;
+  }
+  .profile-heading,
+  .profile-details {
+    padding: 20px;
+  }
+  .signout-area {
+    padding: 18px 20px;
+    flex-wrap: wrap;
+  }
+  .profile-heading h2 {
+    font-size: 18px;
+  }
+  .profile-actions {
+    flex-wrap: wrap;
+  }
+  .account-notice p {
+    font-size: 10px;
+  }
+}

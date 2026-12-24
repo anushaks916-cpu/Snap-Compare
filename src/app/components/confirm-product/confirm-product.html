@@ -1,0 +1,112 @@
+<app-modal
+  [open]="!!store.draft()"
+  label="Confirm product details"
+  variant="confirm-dialog"
+  (closed)="store.draft.set(null)"
+>
+  @if (store.draft()) {
+    <div class="confirm-header">
+      <div>
+        <span class="section-kicker">LET’S GET THE DETAILS RIGHT</span>
+        <h2>Meet your next find.</h2>
+      </div>
+      <button
+        class="icon-button"
+        aria-label="Close product details"
+        (click)="store.draft.set(null)"
+      >
+        <app-icon name="close" />
+      </button>
+    </div>
+    <form class="confirm-body" (ngSubmit)="submit()">
+      <div class="confirmation-preview">
+        <div class="confirm-art">
+          <app-product-art
+            [kind]="store.artFor(form.category)"
+            [image]="form.image"
+            name="Uploaded product"
+          />
+        </div>
+        <div>
+          <strong>{{
+            form.image ? 'Image ready. You’re in control.' : 'Start with what you know.'
+          }}</strong>
+          <p>{{ recognitionMessage }}</p>
+          <span class="example-label">{{
+            form.recognition === 'identified' || form.recognition === 'partial'
+              ? 'AI SUGGESTIONS / REVIEW REQUIRED'
+              : 'MANUAL CONFIRMATION'
+          }}</span>
+        </div>
+      </div>
+      <div class="form-grid">
+        <label class="field full-field"
+          >Product name <span>*</span
+          ><input
+            name="name"
+            [(ngModel)]="form.name"
+            placeholder="e.g. Sony WH-1000XM5"
+            maxlength="160"
+            autofocus /></label
+        ><label class="field"
+          >Category<select
+            name="category"
+            [(ngModel)]="form.category"
+            (ngModelChange)="changeCategory()"
+          >
+            @for (category of categories; track category) {
+              <option [value]="category">{{ category }}</option>
+            }
+          </select></label
+        ><label class="field"
+          >Brand<input
+            name="brand"
+            [(ngModel)]="form.brand"
+            placeholder="e.g. Sony"
+            maxlength="80" /></label
+        ><label class="field"
+          >Model<input
+            name="model"
+            [(ngModel)]="form.model"
+            placeholder="Exact model number"
+            maxlength="100" /></label
+        ><label class="field"
+          >Variant<input
+            name="variant"
+            [(ngModel)]="form.variant"
+            placeholder="Edition, configuration…"
+            maxlength="160"
+        /></label>
+      </div>
+      <div class="specs-label">A FEW MORE DETAILS <span>Optional</span></div>
+      <div class="form-grid">
+        @for (spec of specs; track spec.label) {
+          <label class="field"
+            >{{ spec.label
+            }}<input
+              [name]="spec.label"
+              [attr.name]="spec.label"
+              [(ngModel)]="spec.value"
+              placeholder="Add if known"
+              maxlength="100"
+          /></label>
+        }
+      </div>
+      @if (error) {
+        <p class="error-message" role="alert">{{ error }}</p>
+      }
+      <div class="confirm-note">
+        <app-icon name="info" /><span
+          >Confirm only details you can verify. Price search uses these details. Historical prices
+          appear only when records exist.</span
+        >
+      </div>
+      <div class="confirm-actions">
+        <button type="button" class="outline-button" (click)="store.draft.set(null)">Cancel</button
+        ><button type="submit" class="primary-button">
+          Confirm product <app-icon name="arrow" />
+        </button>
+      </div>
+    </form>
+  }
+</app-modal>

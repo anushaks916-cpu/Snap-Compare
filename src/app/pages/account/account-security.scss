@@ -1,0 +1,39 @@
+.account-error {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--warning-text);
+  padding: 12px;
+  border-radius: 9px;
+  background: var(--warning-surface);
+  margin-bottom: 16px;
+}
+.verification-panel {
+  display: flex;
+  gap: 12px;
+  padding: 17px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin: 20px 0;
+}
+.verification-panel > app-icon {
+  color: var(--purple);
+}
+.verification-panel strong {
+  font-size: 12px;
+}
+.verification-panel p {
+  font-size: 11px;
+  color: var(--text-secondary);
+  line-height: 1.7;
+  margin: 7px 0 12px;
+}
+.verification-panel > div > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 13px;
+}
+.verification-panel button {
+  font-size: 10px;
+}

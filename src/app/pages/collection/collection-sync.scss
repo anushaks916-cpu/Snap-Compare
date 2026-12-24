@@ -1,0 +1,73 @@
+.sync-panel {
+  display: flex;
+  gap: 14px;
+  padding: 20px;
+  margin: 24px 0 0;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-soft);
+}
+.sync-panel > app-icon {
+  color: var(--purple);
+  margin-top: 2px;
+}
+.sync-panel h2 {
+  font-size: 15px;
+  letter-spacing: -0.3px;
+}
+.sync-panel p {
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.8;
+  margin: 8px 0 13px;
+}
+.sync-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+.sync-actions .primary-button {
+  font-size: 11px;
+  min-height: 35px;
+}
+.sync-panel .text-button {
+  font-size: 11px;
+}
+.sync-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 23px;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+.sync-status > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sync-status app-icon {
+  width: 15px;
+  height: 15px;
+}
+.sync-status .text-button {
+  font-size: 11px;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+@media (max-width: 600px) {
+  .sync-panel {
+    padding: 15px;
+    gap: 10px;
+  }
+  .sync-panel h2 {
+    font-size: 13px;
+  }
+  .sync-panel p {
+    font-size: 10px;
+  }
+}

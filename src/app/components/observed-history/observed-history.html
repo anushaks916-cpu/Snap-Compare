@@ -1,0 +1,92 @@
+<div class="history-controls">
+  <strong>Observed listing prices</strong>
+  <div aria-label="Recorded price history period">
+    @for (period of ranges; track period) {
+      <button
+        [class.active]="range() === period"
+        [attr.aria-pressed]="range() === period"
+        (click)="range.set(period)"
+      >
+        {{ period }}
+      </button>
+    }
+  </div>
+</div>
+@if (visible().length) {
+  <div class="history-scroll">
+    <svg
+      viewBox="0 0 650 235"
+      role="img"
+      aria-label="Recorded prices in rupees. Individual dots are observed prices, not estimates for missing dates."
+    >
+      @for (tick of ticks(); track $index) {
+        <line x1="80" x2="620" [attr.y1]="y(tick)" [attr.y2]="y(tick)" stroke="var(--border)" />
+        <text x="2" [attr.y]="y(tick) + 4">{{ tick | currency: 'INR' : 'symbol' : '1.0-0' }}</text>
+      }
+      @for (item of series(); track item.id) {
+        <polyline
+          [attr.points]="points(item.rows)"
+          [attr.stroke]="item.color"
+          fill="none"
+          stroke-width="2"
+        />
+        @for (row of item.rows; track row.observedAt) {
+          <circle
+            [attr.cx]="x(row.observedAt)"
+            [attr.cy]="y(row.price)"
+            r="4"
+            [attr.fill]="item.color"
+          >
+            <title>
+              {{ row.retailer }} / {{ row.title }} / {{ row.observedAt | date: 'medium' }} /
+              {{ row.price | currency: 'INR' }}
+              {{ row.source === 'current' ? ' / Current check' : '' }}
+            </title>
+          </circle>
+        }
+      }
+      <text x="80" y="220">{{ visible()[0].observedAt | date: 'dd MMM, HH:mm' }}</text>
+      <text x="610" y="220" text-anchor="end">
+        {{ visible()[visible().length - 1].observedAt | date: 'dd MMM, HH:mm' }}
+      </text>
+    </svg>
+  </div>
+  <div class="history-legend">
+    @for (item of series(); track item.id) {
+      <span [title]="item.rows[0].title"
+        ><i [style.background]="item.color"></i>{{ item.rows[0].retailer }}</span
+      >
+    }
+  </div>
+  <p>
+    Dots represent actual checked prices. A single dot is the first observation, not a historical trend.
+    A current checked price may appear before it has been saved to history. Each line follows one listing.
+  </p>
+  <details>
+    <summary>View observed prices</summary>
+    <div class="history-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Checked</th>
+            <th>Listing</th>
+            <th>Price</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of visible().slice(-20).reverse(); track row.listingId + row.observedAt) {
+            <tr>
+              <td>{{ row.observedAt | date: 'medium' }} @if (row.source === 'current') { <small>Current check · not confirmed as saved history</small> }</td>
+              <td>
+                {{ row.retailer }}<small>{{ row.title }}</small>
+              </td>
+              <td>{{ row.price | currency: 'INR' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </details>
+} @else {
+  <p>No recorded prices in this period. Try All or check the product again later.</p>
+}

@@ -1,0 +1,27 @@
+<article class="product-card">
+  <div class="product-art">
+    <app-product-art [kind]="product().art" [image]="product().image" [name]="product().name" />
+  </div>
+  <div class="product-copy">
+    <div class="product-card-meta">
+      {{ product().category }}
+      @if (product().demo) {
+        <span class="example-label">EXAMPLE</span>
+      }
+    </div>
+    <h3>{{ product().name }}</h3>
+    <p>{{ product().variant || product().brand || 'Details added by you' }}</p>
+  </div>
+  <div class="product-card-action">
+    @if (product().offers.length) {
+      <strong class="price">{{
+        product().offers[0].price | currency: 'INR' : 'symbol' : '1.0-0'
+      }}</strong>
+    } @else {
+      <span class="muted small">No offers yet</span>
+    }
+    <button class="soft-button" (click)="store.open(product())">
+      View insights <app-icon name="arrow" />
+    </button>
+  </div>
+</article>

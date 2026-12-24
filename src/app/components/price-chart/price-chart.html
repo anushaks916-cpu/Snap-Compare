@@ -1,0 +1,79 @@
+<div class="chart-heading">
+  <div>
+    <h4>Retailer price trends</h4>
+    <p>Illustrative prices in INR · January example</p>
+  </div>
+  <div class="range-controls" aria-label="Price history period">
+    @for (period of ranges; track period) {
+      <button
+        [class.active]="range() === period"
+        [attr.aria-pressed]="range() === period"
+        (click)="range.set(period)"
+      >
+        {{ period }}
+      </button>
+    }
+  </div>
+</div>
+<div class="chart-scroll">
+  <svg
+    class="price-chart"
+    viewBox="0 0 670 246"
+    role="img"
+    [attr.aria-label]="
+      'Example retailer price history, ' +
+      range() +
+      ' view. Prices range from ' +
+      bounds().min +
+      ' to ' +
+      bounds().max +
+      ' rupees.'
+    "
+  >
+    @for (tick of ticks(); track tick) {
+      <line
+        x1="66"
+        x2="650"
+        [attr.y1]="y(tick)"
+        [attr.y2]="y(tick)"
+        stroke="var(--chart-grid, #ede9f7)"
+      />
+      <text x="2" [attr.y]="y(tick) + 4" class="chart-label">{{ label(tick) }}</text>
+    }
+    @for (retailer of retailers; track retailer.key) {
+      <polyline
+        [attr.points]="points(retailer.key)"
+        [attr.stroke]="retailer.color"
+        stroke-width="2.5"
+        fill="none"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+      @for (point of visible(); track point.day; let i = $index) {
+        <circle
+          [attr.cx]="x(i)"
+          [attr.cy]="y(point[retailer.key])"
+          r="3.5"
+          fill="var(--surface, white)"
+          [attr.stroke]="retailer.color"
+          stroke-width="2"
+        >
+          <title>{{ retailer.label }} · {{ point.day }} · ₹{{ point[retailer.key] }}</title>
+        </circle>
+      }
+    }
+    @for (point of visible(); track point.day; let i = $index) {
+      <text [attr.x]="x(i)" y="231" text-anchor="middle" class="chart-label">{{ point.day }}</text>
+    }
+  </svg>
+</div>
+<div class="chart-legend">
+  @for (retailer of retailers; track retailer.key) {
+    <span><i [style.background]="retailer.color"></i>{{ retailer.label }}</span>
+  }
+</div>
+@if (range() === '90D' || range() === 'All') {
+  <p class="chart-range-note">
+    Only the January example is available. No earlier prices are implied.
+  </p>
+}

@@ -1,0 +1,285 @@
+<div class="auth-page page-shell">
+  <a routerLink="/" class="text-button back-link">← Back to discover</a>
+  <div class="auth-layout">
+    <aside class="auth-story">
+      <span class="eyebrow"><app-icon name="sparkles" /> YOUR SHOPPING SPACE</span>
+      <h1>Good finds.&nbsp;<br /><span>Even better together.</span></h1>
+      <p class="story-intro">
+        A little less searching.<br />A little more finding what’s right for you.
+      </p>
+      <div class="story-benefits">
+        @for (benefit of benefits; track benefit.title) {
+          <div class="story-benefit">
+            <span><app-icon [name]="benefit.icon" /></span>
+            <div>
+              <h2>{{ benefit.title }}</h2>
+              <p>{{ benefit.text }}</p>
+            </div>
+          </div>
+        }
+      </div>
+      <div class="story-bottom">
+        <app-icon name="shield" /> No account needed to start exploring.
+      </div>
+      <span class="story-star" aria-hidden="true">✧</span>
+    </aside>
+    <section
+      class="auth-card"
+      aria-labelledby="auth-title"
+      [attr.aria-busy]="busy() || auth.loading()"
+    >
+      @if (auth.initializationError()) {
+        <p class="form-error" role="alert">{{ auth.initializationError() }}</p>
+      }
+      @if (completed()) {
+        <div class="reset-success" role="status">
+          <span class="success-icon"><app-icon name="check" /></span
+          ><span class="section-kicker">{{
+            mode === 'action' ? 'EMAIL VERIFIED' : 'PASSWORD RECOVERY'
+          }}</span>
+          <h2 id="auth-title">
+            {{
+              mode === 'action'
+                ? 'Your email is verified.'
+                : isNewPassword
+                  ? 'Ready for a fresh start.'
+                  : 'Check your inbox.'
+            }}
+          </h2>
+          <p>
+            {{
+              mode === 'action'
+                ? 'You can return to your account, or sign in to continue.'
+                : isNewPassword
+                  ? 'Your password has been updated. Sign in with your new password.'
+                  : 'If an eligible account exists for this email, you’ll receive a password reset link shortly.'
+            }}
+          </p>
+          @if (mode === 'reset') {
+            <div class="reset-destination"><app-icon name="mail" />{{ email }}</div>
+            <p class="reset-disclaimer">
+              Check your spam folder too. It can take a few minutes for the email to arrive.
+            </p>
+          }
+          <a
+            class="primary-button full-width"
+            [routerLink]="mode === 'action' && auth.signedIn() ? '/account' : '/login'"
+            [queryParams]="{ returnUrl }"
+            >{{ mode === 'action' && auth.signedIn() ? 'Go to your account' : 'Back to sign in' }}
+            <app-icon name="arrow"
+          /></a>
+          @if (mode === 'reset') {
+            <button class="text-button" (click)="completed.set(false)">
+              Try a different email
+            </button>
+          }
+        </div>
+      } @else if (mode === 'action' || (isNewPassword && !codeValid())) {
+        <span class="auth-symbol"><app-icon name="key" /></span>
+        <h2 id="auth-title">
+          {{ busy() ? 'Checking your email link…' : 'Let’s get you a new link.' }}
+        </h2>
+        <p class="auth-intro">
+          {{
+            busy()
+              ? 'Please wait while we verify your link.'
+              : 'Email links can expire and can only be used once.'
+          }}
+        </p>
+        @if (error()) {
+          <p class="form-error" role="alert">{{ error() }}</p>
+        }
+        <a
+          [routerLink]="mode === 'action' ? '/account' : '/forgot-password'"
+          class="primary-button full-width"
+          >{{ mode === 'action' ? 'Go to your account' : 'Request password reset' }}</a><a
+          routerLink="/login"
+          class="guest-link"
+          >Back to sign in <app-icon name="arrow"
+        /></a>
+      } @else {
+        <span class="auth-symbol"
+          ><app-icon
+            [name]="
+              mode === 'reset' || isNewPassword ? 'key' : mode === 'signup' ? 'sparkles' : 'user'
+            "
+        /></span>
+        <h2 id="auth-title">
+          {{
+            isNewPassword
+              ? 'Choose a fresh password.'
+              : mode === 'signup'
+                ? 'Make room for good finds.'
+                : mode === 'reset'
+                  ? 'Forgot your password?'
+                  : 'Welcome back.'
+          }}
+        </h2>
+        <p class="auth-intro">
+          {{
+            isNewPassword
+              ? 'Create a new password for ' + email
+              : mode === 'signup'
+                ? 'Create your personal SnapCompare account.'
+                : mode === 'reset'
+                  ? 'We’ll send you a link to reset your password.'
+                  : 'Sign in to your personal shopping space.'
+          }}
+        </p>
+        @if (mode === 'login' || mode === 'signup') {
+          <button
+            class="google-button full-width"
+            [disabled]="busy() || auth.loading()"
+            (click)="google()"
+          >
+            <span class="google-mark" aria-hidden="true">G</span> Continue with Google
+          </button>
+          <div class="or-divider">or continue with email</div>
+        }
+        <form #authForm="ngForm" (ngSubmit)="submit(authForm)" novalidate>
+          <fieldset [disabled]="busy() || auth.loading()">
+            @if (mode === 'signup') {
+              <label class="auth-field" for="auth-name"
+                >Display name<input
+                  id="auth-name"
+                  name="name"
+                  [(ngModel)]="name"
+                  #nameField="ngModel"
+                  required
+                  maxlength="80"
+                  autocomplete="name"
+                  placeholder="Your name"
+                  [attr.aria-invalid]="nameField.touched && (nameField.invalid || !name.trim())"
+                />
+                @if (nameField.touched && (nameField.invalid || !name.trim())) {
+                  <span class="field-error">Enter your display name.</span>
+                }
+              </label>
+            }
+            @if (!isNewPassword) {
+              <label class="auth-field" for="auth-email"
+                >Email address<input
+                  id="auth-email"
+                  type="email"
+                  name="email"
+                  [(ngModel)]="email"
+                  #emailField="ngModel"
+                  required
+                  email
+                  maxlength="254"
+                  autocomplete="username"
+                  placeholder="you@example.com"
+                  [attr.aria-invalid]="emailField.touched && emailField.invalid"
+                />
+                @if (emailField.touched && emailField.invalid) {
+                  <span class="field-error">Enter a valid email address.</span>
+                }
+              </label>
+            }
+            @if (mode !== 'reset') {
+              <div class="auth-field">
+                <label for="auth-password">{{ isNewPassword ? 'New password' : 'Password' }}</label>
+                <div class="password-input">
+                  <input
+                    id="auth-password"
+                    [type]="showPassword() ? 'text' : 'password'"
+                    name="password"
+                    [(ngModel)]="password"
+                    #passwordField="ngModel"
+                    required
+                    [minlength]="needsConfirmation ? 8 : 1"
+                    maxlength="128"
+                    [autocomplete]="needsConfirmation ? 'new-password' : 'current-password'"
+                    placeholder="Enter your password"
+                    [attr.aria-invalid]="passwordField.touched && passwordField.invalid"
+                    aria-describedby="password-hint"
+                  /><button
+                    type="button"
+                    class="password-toggle"
+                    [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+                    [attr.aria-pressed]="showPassword()"
+                    (click)="showPassword.set(!showPassword())"
+                  >
+                    <app-icon [name]="showPassword() ? 'eye-off' : 'eye'" />
+                  </button>
+                </div>
+                @if (needsConfirmation || (passwordField.touched && passwordField.invalid)) {
+                  <span
+                    id="password-hint"
+                    [class.field-error]="passwordField.touched && passwordField.invalid"
+                    >{{
+                      needsConfirmation ? 'Use at least 8 characters.' : 'Enter your password.'
+                    }}</span
+                  >
+                }
+              </div>
+              @if (needsConfirmation) {
+                <label class="auth-field" for="auth-confirm"
+                  >Confirm password<input
+                    id="auth-confirm"
+                    [type]="showPassword() ? 'text' : 'password'"
+                    name="confirmation"
+                    [(ngModel)]="confirmation"
+                    #confirmField="ngModel"
+                    required
+                    maxlength="128"
+                    autocomplete="new-password"
+                    placeholder="Enter your password again"
+                    [attr.aria-invalid]="
+                      confirmField.touched && (confirmField.invalid || confirmation !== password)
+                    "
+                  />
+                  @if (
+                    confirmField.touched && (confirmField.invalid || confirmation !== password)
+                  ) {
+                    <span class="field-error">Passwords must match.</span>
+                  }
+                </label>
+              }
+              @if (mode === 'login') {
+                <a
+                  class="text-button forgot-link"
+                  routerLink="/forgot-password"
+                  [queryParams]="{ returnUrl }"
+                  >Forgot password?</a
+                >
+              }
+            }
+            @if (error()) {
+              <p class="form-error" role="alert">{{ error() }}</p>
+            }
+            <button class="primary-button full-width" type="submit">
+              {{
+                busy()
+                  ? 'Please wait…'
+                  : isNewPassword
+                    ? 'Update password'
+                    : mode === 'signup'
+                      ? 'Create account'
+                      : mode === 'reset'
+                        ? 'Send reset link'
+                        : 'Sign in'
+              }}
+              <app-icon name="arrow" />
+            </button>
+          </fieldset>
+        </form>
+        <p class="auth-alternate">
+          {{
+            mode === 'login'
+              ? 'New here?'
+              : mode === 'signup'
+                ? 'Already have an account?'
+                : 'Remembered it?'
+          }}
+          <a [routerLink]="mode === 'login' ? '/signup' : '/login'" [queryParams]="{ returnUrl }">{{
+            mode === 'login' ? 'Create an account' : 'Sign in'
+          }}</a>
+        </p>
+        <a routerLink="/" class="guest-link"
+          >Continue browsing as a guest <app-icon name="arrow"
+        /></a>
+      }
+    </section>
+  </div>
+</div>

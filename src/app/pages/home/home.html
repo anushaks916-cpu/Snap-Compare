@@ -1,0 +1,99 @@
+<div class="home-page page-shell">
+  <section class="hero">
+    <span class="eyebrow"><app-icon name="sparkles" /> YOUR SMART SHOPPING COMPANION</span>
+    <h1>Discover products.<br /><span>Compare. Save.</span></h1>
+    <p>
+      From a screenshot to a smarter decision.<br class="mobile-break" />
+      Compare prices, explore trends,<br class="desktop-break" />
+      and find the right product for you.
+    </p>
+    <div class="hero-caption"><span class="tiny-dot"></span> Less searching. More knowing.</div>
+    <span class="hero-decoration decoration-one" aria-hidden="true">✧</span
+    ><span class="hero-decoration decoration-two" aria-hidden="true">✧</span>
+  </section>
+  <div class="discovery-layout">
+    <app-upload-panel />
+    <aside class="how-card">
+      <div class="section-kicker">A BETTER WAY TO BUY</div>
+      <h2>
+        Your next good decision<br />
+        starts here.
+      </h2>
+      <div class="how-step">
+        <span class="step-icon"><app-icon name="image" /></span>
+        <div>
+          <h3>Snap it or search it</h3>
+          <p>A screenshot, a product photo, or just a name.</p>
+        </div>
+        <span class="step-number">01</span>
+      </div>
+      <div class="how-step">
+        <span class="step-icon pink"><app-icon name="tag" /></span>
+        <div>
+          <h3>See the bigger picture</h3>
+          <p>One place for offers, price history and insights.</p>
+        </div>
+        <span class="step-number">02</span>
+      </div>
+      <div class="how-step">
+        <span class="step-icon blue"><app-icon name="shield" /></span>
+        <div>
+          <h3>Buy with confidence</h3>
+          <p>Check the details. Choose what works for you.</p>
+        </div>
+        <span class="step-number">03</span>
+      </div>
+    </aside>
+  </div>
+  <section class="category-section">
+    <div class="section-heading">
+      <div>
+        <span class="section-kicker">A WORLD OF POSSIBILITIES</span>
+        <h2>What’s on your wishlist?</h2>
+      </div>
+      <span class="muted small category-hint">Different products. The same smart approach.</span>
+    </div>
+    <div class="category-grid">
+      @for (category of categories; track category.name) {
+        <button class="category-card" (click)="store.begin('', category.name)">
+          <div class="category-art">
+            <app-product-art [kind]="category.art" [name]="category.name" />
+          </div>
+          <div>
+            <h3>{{ category.name }} <app-icon name="arrow" /></h3>
+            <p>{{ category.detail }}</p>
+          </div>
+        </button>
+      }
+    </div>
+  </section>
+  <section class="recent-section">
+    <div class="section-heading">
+      <div>
+        <span class="section-kicker">PICK UP WHERE YOU LEFT OFF</span>
+        <h2>Recently explored</h2>
+      </div>
+      @if (store.history().length) {
+        <a routerLink="/history" class="text-button">View history <app-icon name="arrow" /></a>
+      }
+    </div>
+    <div class="recent-grid">
+      @for (
+        product of store.history().slice(0, 2);
+        track product.id
+      ) {
+        <app-product-card [product]="product" />
+      } @empty {
+        <p class="muted">Upload a product image or search by name to get started. Your explored products will appear here.</p>
+      }
+    </div>
+  </section>
+  <div class="honesty-note">
+    <app-icon name="info" />
+    <p>
+      <strong>Explore, then verify.</strong> Upload an image for Gemini suggestions and confirm the
+      details, or add your product manually. Price search finds Google Shopping listings in India.
+      Prices appear only when supplied by the provider. Price history appears only when records exist.
+    </p>
+  </div>
+</div>

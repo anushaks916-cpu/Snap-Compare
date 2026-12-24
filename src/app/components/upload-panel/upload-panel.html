@@ -1,0 +1,43 @@
+<section class="upload-panel" aria-label="Find a product">
+  <div
+    class="drop-zone"
+    [class.dragging]="dragging()"
+    (dragover)="$event.preventDefault(); dragging.set(true)"
+    (dragleave)="dragging.set(false)"
+    (drop)="drop($event)"
+  >
+    <span class="upload-symbol"><app-icon name="image" /><span>+</span></span>
+    <h2>One screenshot. Smarter shopping.</h2>
+    <p>Drop a product photo or screenshot here</p>
+    <button class="primary-button" (click)="fileInput.click()">
+      <app-icon name="upload" /> Choose image</button
+    ><input
+      #fileInput
+      type="file"
+      accept="image/jpeg,image/png,image/webp"
+      (change)="choose($event)"
+      hidden
+    /><span class="file-help">JPG, PNG, WebP <span>·</span> Up to 10MB</span>
+  </div>
+  @if (recognizing()) {
+    <div class="recognition-status" role="status">Identifying your product...</div>
+  }
+  <div class="or-divider"><span>or search by product name</span></div>
+  <form class="search-form" (ngSubmit)="search()">
+    <label class="search-input"
+      ><app-icon name="search" /><input
+        name="product"
+        [(ngModel)]="query"
+        placeholder="Search brand, model or product name"
+        aria-label="Product name"
+        maxlength="160" /></label
+    ><button class="primary-button" type="submit">Search <app-icon name="arrow" /></button>
+  </form>
+  @if (error()) {
+    <p class="error-message" role="alert">{{ error() }}</p>
+  }
+  <p class="upload-note">
+    <app-icon name="shield" /> Choosing an image opens Product Insights and sends it to Google Gemini for recognition and to SerpApi and Google for photo search. Avoid
+    images with personal information. Review all suggested details.
+  </p>
+</section>
